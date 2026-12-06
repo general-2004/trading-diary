@@ -1,0 +1,193 @@
+(() => {
+    const localApiFallback = ['localhost', '127.0.0.1'].includes(window.location.hostname) || window.location.protocol === 'file:'
+        ? 'http://127.0.0.1:8000'
+        : '';
+    const apiBase = String(window.TRADING_DIARY_API_URL || localApiFallback).replace(/\/$/, '');
+    const nativeFetch = window.fetch.bind(window);
+    const appScript = new URL('./app.js?v=accounts-20261206-3', document.currentScript.src).href;
+    let activeUser = null;
+    let authResolver;
+    const authReady = new Promise((resolve) => { authResolver = resolve; });
+    const text = {
+        en: {
+            title: 'Welcome to TradeLog', subtitle: 'Create an account to keep your trading journal private and synced.',
+            login: 'Sign in', register: 'Create account', email: 'Email', password: 'Password',
+            passwordHint: 'At least 12 characters', submitLogin: 'Sign in', submitRegister: 'Create account',
+            switchLogin: 'Already have an account? Sign in', switchRegister: 'New to TradeLog? Create an account',
+            logout: 'Sign out', accountMenu: 'Account menu', network: 'Could not reach the server. Try again.', invalid: 'Email or password is incorrect.',
+            generic: 'Something went wrong. Please try again.'
+        },
+        ru: {
+            title: 'Добро пожаловать в TradeLog', subtitle: 'Создайте аккаунт, чтобы журнал сделок был доступен только вам.',
+            login: 'Войти', register: 'Создать аккаунт', email: 'Электронная почта', password: 'Пароль',
+            passwordHint: 'Не менее 12 символов', submitLogin: 'Войти', submitRegister: 'Создать аккаунт',
+            switchLogin: 'Уже есть аккаунт? Войти', switchRegister: 'Впервые в TradeLog? Создать аккаунт',
+            logout: 'Выйти', accountMenu: 'Меню аккаунта', network: 'Не удалось связаться с сервером. Попробуйте ещё раз.', invalid: 'Неверная почта или пароль.',
+            generic: 'Что-то пошло не так. Попробуйте ещё раз.'
+        }
+    };
+
+    const originalStorage = {
+        localGet: Storage.prototype.getItem,
+        localSet: Storage.prototype.setItem,
+        localRemove: Storage.prototype.removeItem,
+        sessionGet: Storage.prototype.getItem,
+        sessionSet: Storage.prototype.setItem,
+        sessionRemove: Storage.prototype.removeItem
+    };
+
+    function scopeStorage(user) {
+        const prefix = `tradelog:user:${user.id}:`;
+        const proto = Storage.prototype;
+        proto.getItem = function (key) { return originalStorage.localGet.call(this, prefix + String(key)); };
+        proto.setItem = function (key, value) { return originalStorage.localSet.call(this, prefix + String(key), value); };
+        proto.removeItem = function (key) { return originalStorage.localRemove.call(this, prefix + String(key)); };
+        activeUser = user;
+        window.currentUser = user;
+    }
+
+    function locale() {
+        try {
+            const saved = activeUser && originalStorage.localGet.call(localStorage, `tradelog:user:${activeUser.id}:tradelog_user_prefs`);
+            return JSON.parse(saved || '{}').language === 'ru' ? 'ru' : 'en';
+        } catch { return 'en'; }
+    }
+
+    function showGate(message = '') {
+        document.body.classList.add('auth-pending');
+        let root = document.getElementById('auth-root');
+        if (!root) {
+            root = document.createElement('div');
+            root.id = 'auth-root';
+            root.innerHTML = `
+                <style>
+                    body.auth-pending > :not(#auth-root) { visibility: hidden !important; }
+                    #auth-root { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 22px; background: rgba(8,12,15,.97); color: #eef3f6; font-family: inherit; }
+                    #auth-root * { box-sizing: border-box; }
+                    .auth-card { width: min(100%, 440px); padding: 34px; border: 1px solid #29343a; border-radius: 20px; background: #11181d; box-shadow: 0 24px 80px #0008; }
+                    .auth-brand { margin: 0 0 24px; color: #5ce1a6; font-size: 15px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+                    .auth-card h1 { margin: 0 0 10px; font-size: clamp(24px, 5vw, 30px); }
+                    .auth-card p { color: #9eacb8; line-height: 1.55; }
+                    .auth-card form { display: grid; gap: 16px; margin-top: 24px; }
+                    .auth-card label { display: grid; gap: 7px; color: #b7c3cc; font-size: 13px; }
+                    .auth-card input { width: 100%; padding: 13px 14px; border: 1px solid #2a353d; border-radius: 10px; background: #0c1216; color: #f4f7f9; font: inherit; }
+                    .auth-card input:focus { outline: 2px solid #5ce1a655; border-color: #5ce1a6; }
+                    .auth-submit { min-height: 48px; border: 0; border-radius: 10px; background: #5ce1a6; color: #07130e; font: inherit; font-weight: 750; cursor: pointer; }
+                    .auth-switch { padding: 8px; border: 0; background: transparent; color: #5ce1a6; font: inherit; cursor: pointer; }
+                    .auth-error { min-height: 18px; margin: 0; color: #ff777d !important; font-size: 13px; }
+                    @media (max-width: 520px) { .auth-card { padding: 26px 22px; } }
+                </style>
+                <section class="auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+                    <div class="auth-brand">TradeLog</div>
+                    <h1 id="auth-title"></h1><p class="auth-subtitle"></p>
+                    <form autocomplete="on">
+                        <label><span data-copy="email"></span><input name="email" type="email" autocomplete="email" required maxlength="320"></label>
+                        <label><span data-copy="password"></span><input name="password" type="password" autocomplete="current-password" required minlength="12"></label>
+                        <p class="auth-error" role="alert"></p>
+                        <button class="auth-submit" type="submit"></button>
+                        <button class="auth-switch" type="button"></button>
+                    </form>
+                </section>`;
+            document.head.appendChild(root.querySelector('style'));
+            document.body.appendChild(root);
+        }
+        const lang = locale();
+        const copy = text[lang];
+        const card = root.querySelector('.auth-card');
+        const form = root.querySelector('form');
+        if (!form.dataset.bound) {
+            form.dataset.mode = 'login';
+            form.dataset.bound = 'true';
+            form.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const mode = form.dataset.mode;
+                const submit = form.querySelector('.auth-submit');
+                const error = form.querySelector('.auth-error');
+                const payload = Object.fromEntries(new FormData(form).entries());
+                submit.disabled = true;
+                error.textContent = '';
+                try {
+                    const response = await nativeFetch(`${apiBase}/api/auth/${mode === 'register' ? 'register' : 'login'}`, {
+                        method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+                    });
+                    const data = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error(data.detail || copy.generic);
+                    acceptUser(data);
+                } catch (err) {
+                    error.textContent = err instanceof TypeError ? copy.network : err.message || copy.generic;
+                } finally { submit.disabled = false; }
+            });
+            form.querySelector('.auth-switch').addEventListener('click', () => {
+                form.dataset.mode = form.dataset.mode === 'login' ? 'register' : 'login';
+                form.querySelector('[name="password"]').autocomplete = form.dataset.mode === 'register' ? 'new-password' : 'current-password';
+                renderCopy();
+            });
+        }
+        function renderCopy() {
+            const register = form.dataset.mode === 'register';
+            card.querySelector('#auth-title').textContent = register ? copy.register : copy.login;
+            card.querySelector('.auth-subtitle').textContent = copy.subtitle;
+            root.querySelectorAll('[data-copy]').forEach((el) => { el.textContent = copy[el.dataset.copy]; });
+            const pw = form.querySelector('[name="password"]');
+            pw.placeholder = register ? copy.passwordHint : '';
+            pw.minLength = register ? 12 : 1;
+            form.querySelector('.auth-submit').textContent = register ? copy.submitRegister : copy.submitLogin;
+            form.querySelector('.auth-switch').textContent = register ? copy.switchLogin : copy.switchRegister;
+            form.querySelector('.auth-error').textContent = message;
+        }
+        renderCopy();
+    }
+
+    function acceptUser(user) {
+        if (window.currentUser?.id === user.id && document.querySelector('.sidebar-signout')) return;
+        scopeStorage(user);
+        const root = document.getElementById('auth-root');
+        if (root) root.remove();
+        document.body.classList.remove('auth-pending');
+        authResolver(user);
+        const profile = document.querySelector('.navigation > .user');
+        const oldToggle = profile?.querySelector(':scope > a');
+        oldToggle?.remove();
+        const userData = profile?.querySelector('.user-data');
+        if (userData) {
+            const email = document.createElement('span');
+            email.className = 'sidebar-account-email';
+            email.textContent = user.email;
+            const signout = document.createElement('button');
+            signout.type = 'button';
+            signout.className = 'sidebar-signout';
+            signout.textContent = text[locale()].logout;
+            signout.addEventListener('click', async () => {
+            try { await nativeFetch(`${apiBase}/api/auth/logout`, { method: 'POST', credentials: 'include' }); } catch {}
+            window.location.reload();
+            });
+            userData.append(email, signout);
+        }
+        const script = document.createElement('script');
+        script.src = appScript;
+        script.defer = false;
+        script.addEventListener('load', () => {
+            document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
+            window.dispatchEvent(new Event('load'));
+        }, { once: true });
+        document.body.appendChild(script);
+    }
+
+    window.fetch = async (input, init = {}) => {
+        const url = typeof input === 'string' ? input : input?.url || '';
+        if (url.includes('/api/auth/')) return nativeFetch(input, { ...init, credentials: 'include' });
+        await authReady;
+        return nativeFetch(input, { ...init, credentials: 'include' });
+    };
+
+    (async () => {
+        try {
+            const response = await nativeFetch(`${apiBase}/api/auth/me`, { credentials: 'include' });
+            if (response.ok) {
+                acceptUser(await response.json());
+                return;
+            }
+        } catch {}
+        showGate();
+    })();
+})();

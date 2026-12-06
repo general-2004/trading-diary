@@ -1,0 +1,672 @@
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, Depends, UploadFile, File, HTTPException, Query, Request, Response, Cookie
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy.orm import Session
+from sqlalchemy import and_, func, text
+from database import engine, get_db, Base, SessionLocal
+from models import TradeModel, BalanceSnapshot, User, AuthSession
+import asyncio
+import csv
+import io
+import os
+import hashlib
+import hmac
+import secrets
+import re
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from pydantic import BaseModel
+import httpx
+from typing import List, Optional
+
+
+# Создаем таблицы в базе данных (если они еще не созданы)
+Base.metadata.create_all(bind=engine)
+
+# Add ownership columns to installations created before account support.
+# Existing rows remain unowned and are never exposed to a newly registered account.
+with engine.begin() as connection:
+    for table in ("trades", "balance_snapshots"):
+        columns = {row[1] for row in connection.execute(text(f"PRAGMA table_info({table})"))} if engine.dialect.name == "sqlite" else {
+            row[0] for row in connection.execute(text(
+                "SELECT column_name FROM information_schema.columns WHERE table_name = :table"
+            ), {"table": table})
+        }
+        if "user_id" not in columns:
+            connection.execute(text(f"ALTER TABLE {table} ADD COLUMN user_id INTEGER"))
+
+app = FastAPI()
+
+SESSION_COOKIE = "trading_diary_session"
+SESSION_DAYS = 30
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "true" if os.getenv("RENDER") else "false").lower() == "true"
+
+class Credentials(BaseModel):
+    email: str
+    password: str
+
+class CheckoutRequest(BaseModel):
+    plan: str
+
+def _password_hash(password: str, salt: bytes | None = None) -> str:
+    salt = salt or secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 310_000)
+    return f"{salt.hex()}${digest.hex()}"
+
+def _password_matches(password: str, saved_hash: str) -> bool:
+    try:
+        salt_hex, digest_hex = saved_hash.split("$", 1)
+        return hmac.compare_digest(_password_hash(password, bytes.fromhex(salt_hex)).split("$", 1)[1], digest_hex)
+    except (ValueError, TypeError):
+        return False
+
+def _user_payload(user: User) -> dict:
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    active = user.plan in ("monthly", "yearly") and (user.plan_expires_at is None or user.plan_expires_at > now)
+    return {
+        "id": user.id,
+        "email": user.email,
+        "plan": user.plan if active or user.plan == "free" else "expired",
+        "plan_expires_at": user.plan_expires_at.replace(tzinfo=timezone.utc).isoformat() if user.plan_expires_at else None,
+        "is_pro": active,
+        "billing_status": user.billing_status,
+    }
+
+def _new_session(response: Response, db: Session, user: User):
+    raw_token = secrets.token_urlsafe(48)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    expires_at = now + timedelta(days=SESSION_DAYS)
+    db.query(AuthSession).filter(AuthSession.expires_at <= now).delete(synchronize_session=False)
+    db.add(AuthSession(user_id=user.id, token_hash=hashlib.sha256(raw_token.encode()).hexdigest(), expires_at=expires_at))
+    db.commit()
+    response.set_cookie(
+        SESSION_COOKIE, raw_token, max_age=SESSION_DAYS * 86400, httponly=True,
+        secure=COOKIE_SECURE, samesite="lax", path="/",
+    )
+
+def get_current_user(
+    request: Request,
+    db: Session = Depends(get_db),
+    session_cookie: Optional[str] = Cookie(default=None, alias=SESSION_COOKIE),
+) -> User:
+    if not session_cookie:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    token_hash = hashlib.sha256(session_cookie.encode()).hexdigest()
+    session = db.query(AuthSession).filter(
+        AuthSession.token_hash == token_hash,
+        AuthSession.expires_at > datetime.now(timezone.utc).replace(tzinfo=None),
+    ).first()
+    user = db.query(User).filter(User.id == session.user_id).first() if session else None
+    if not user:
+        raise HTTPException(status_code=401, detail="Session expired")
+    request.state.user = user
+    return user
+
+def get_pro_user(user: User = Depends(get_current_user)) -> User:
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    if user.plan not in ("monthly", "yearly") or (user.plan_expires_at and user.plan_expires_at <= now):
+        raise HTTPException(status_code=403, detail="This feature requires an active Pro subscription")
+    return user
+
+@app.post("/api/auth/register")
+def register(payload: Credentials, response: Response, db: Session = Depends(get_db)):
+    email = payload.email.strip().lower()
+    if len(email) > 320 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+        raise HTTPException(status_code=400, detail="Enter a valid email address")
+    if len(payload.password) < 12:
+        raise HTTPException(status_code=400, detail="Password must be at least 12 characters")
+    if db.query(User.id).filter(User.email == email).first():
+        raise HTTPException(status_code=409, detail="An account with this email already exists")
+    user = User(email=email, password_hash=_password_hash(payload.password), plan="free", billing_status="free")
+    db.add(user)
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="An account with this email already exists")
+    db.refresh(user)
+    _new_session(response, db, user)
+    return _user_payload(user)
+
+@app.post("/api/auth/login")
+def login(payload: Credentials, response: Response, db: Session = Depends(get_db)):
+    email = payload.email.strip().lower()
+    user = db.query(User).filter(User.email == email).first()
+    if not user or not _password_matches(payload.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Email or password is incorrect")
+    _new_session(response, db, user)
+    return _user_payload(user)
+
+@app.get("/api/auth/me")
+def auth_me(user: User = Depends(get_current_user)):
+    return _user_payload(user)
+
+@app.post("/api/auth/logout")
+def logout(response: Response, session_cookie: Optional[str] = Cookie(default=None, alias=SESSION_COOKIE), db: Session = Depends(get_db)):
+    if session_cookie:
+        token_hash = hashlib.sha256(session_cookie.encode()).hexdigest()
+        db.query(AuthSession).filter(AuthSession.token_hash == token_hash).delete(synchronize_session=False)
+        db.commit()
+    response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, secure=COOKIE_SECURE, samesite="lax")
+    return {"ok": True}
+
+def _paypal_config():
+    mode = os.getenv("PAYPAL_MODE", "sandbox").lower()
+    base = "https://api-m.paypal.com" if mode == "live" else "https://api-m.sandbox.paypal.com"
+    client_id, secret = os.getenv("PAYPAL_CLIENT_ID"), os.getenv("PAYPAL_CLIENT_SECRET")
+    if not client_id or not secret:
+        raise HTTPException(status_code=503, detail="PayPal billing is not configured")
+    return base, client_id, secret
+
+async def _paypal_access_token(client: httpx.AsyncClient, base: str, client_id: str, secret: str) -> str:
+    response = await client.post(f"{base}/v1/oauth2/token", data={"grant_type": "client_credentials"}, auth=(client_id, secret))
+    if response.is_error:
+        raise HTTPException(status_code=502, detail="Could not authenticate with PayPal")
+    return response.json()["access_token"]
+
+@app.post("/api/billing/checkout")
+async def create_checkout(payload: CheckoutRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if payload.plan not in ("monthly", "yearly"):
+        raise HTTPException(status_code=400, detail="Choose a valid Pro plan")
+    base, client_id, secret = _paypal_config()
+    if user.billing_status in ("pending", "active") and user.paypal_subscription_id:
+        raise HTTPException(status_code=409, detail="A PayPal subscription is already active or awaiting approval")
+    plan_id = os.getenv("PAYPAL_MONTHLY_PLAN_ID" if payload.plan == "monthly" else "PAYPAL_YEARLY_PLAN_ID")
+    app_url = os.getenv("APP_BASE_URL", "").rstrip("/")
+    if not plan_id or not app_url:
+        raise HTTPException(status_code=503, detail="Set PayPal plan IDs and APP_BASE_URL before accepting subscriptions")
+    async with httpx.AsyncClient(timeout=20) as client:
+        access_token = await _paypal_access_token(client, base, client_id, secret)
+        response = await client.post(
+            f"{base}/v1/billing/subscriptions",
+            headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json", "Prefer": "return=representation"},
+            json={
+                "plan_id": plan_id,
+                "custom_id": str(user.id),
+                "application_context": {
+                    "brand_name": "TradeLog",
+                    "user_action": "SUBSCRIBE_NOW",
+                    "return_url": f"{app_url}/?billing=success",
+                    "cancel_url": f"{app_url}/?billing=cancelled",
+                },
+            },
+        )
+        if response.is_error:
+            raise HTTPException(status_code=502, detail="PayPal could not create the subscription")
+    result = response.json()
+    user.paypal_subscription_id = result.get("id")
+    user.billing_status = "pending"
+    user.plan = "free"
+    db.commit()
+    approval = next((link["href"] for link in result.get("links", []) if link.get("rel") == "approve"), None)
+    if not approval:
+        raise HTTPException(status_code=502, detail="PayPal did not return an approval link")
+    return {"approval_url": approval}
+
+@app.post("/api/billing/cancel")
+async def cancel_subscription(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if not user.paypal_subscription_id or user.billing_status not in ("active", "pending"):
+        raise HTTPException(status_code=409, detail="There is no active PayPal subscription to cancel")
+    base, client_id, secret = _paypal_config()
+    async with httpx.AsyncClient(timeout=20) as client:
+        access_token = await _paypal_access_token(client, base, client_id, secret)
+        result = await client.post(
+            f"{base}/v1/billing/subscriptions/{user.paypal_subscription_id}/cancel",
+            headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
+            json={"reason": "Cancelled by subscriber"},
+        )
+        if result.is_error:
+            raise HTTPException(status_code=502, detail="PayPal could not cancel the subscription")
+    user.billing_status = "cancelled"
+    db.commit()
+    return _user_payload(user)
+
+@app.post("/api/billing/paypal-webhook")
+async def paypal_webhook(request: Request, db: Session = Depends(get_db)):
+    webhook_id = os.getenv("PAYPAL_WEBHOOK_ID")
+    if not webhook_id:
+        raise HTTPException(status_code=503, detail="PayPal webhook is not configured")
+    event = await request.json()
+    headers = request.headers
+    verification = {
+        "auth_algo": headers.get("paypal-auth-algo"),
+        "cert_url": headers.get("paypal-cert-url"),
+        "transmission_id": headers.get("paypal-transmission-id"),
+        "transmission_sig": headers.get("paypal-transmission-sig"),
+        "transmission_time": headers.get("paypal-transmission-time"),
+        "webhook_id": webhook_id,
+        "webhook_event": event,
+    }
+    if not all(verification[key] for key in ("auth_algo", "cert_url", "transmission_id", "transmission_sig", "transmission_time")):
+        raise HTTPException(status_code=400, detail="Missing PayPal signature headers")
+    base, client_id, secret = _paypal_config()
+    async with httpx.AsyncClient(timeout=20) as client:
+        access_token = await _paypal_access_token(client, base, client_id, secret)
+        checked = await client.post(
+            f"{base}/v1/notifications/verify-webhook-signature",
+            headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"}, json=verification,
+        )
+        if checked.is_error or checked.json().get("verification_status") != "SUCCESS":
+            raise HTTPException(status_code=400, detail="Invalid PayPal webhook signature")
+    event_type = str(event.get("event_type", ""))
+    resource = event.get("resource") or {}
+    subscription_id = resource.get("id") or resource.get("billing_agreement_id")
+    user = db.query(User).filter(User.paypal_subscription_id == subscription_id).first() if subscription_id else None
+    if user:
+        if event_type == "BILLING.SUBSCRIPTION.ACTIVATED":
+            monthly_id = os.getenv("PAYPAL_MONTHLY_PLAN_ID")
+            yearly_id = os.getenv("PAYPAL_YEARLY_PLAN_ID")
+            plan_id = resource.get("plan_id")
+            user.plan = "yearly" if plan_id == yearly_id else "monthly" if plan_id == monthly_id else "free"
+            user.billing_status = "active" if user.plan != "free" else "pending"
+            billing_info = resource.get("billing_info") or {}
+            next_time = billing_info.get("next_billing_time")
+            if next_time:
+                user.plan_expires_at = datetime.fromisoformat(next_time.replace("Z", "+00:00")).astimezone(timezone.utc).replace(tzinfo=None)
+            else:
+                duration = timedelta(days=365 if user.plan == "yearly" else 30)
+                user.plan_expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + duration
+        elif event_type in ("BILLING.SUBSCRIPTION.EXPIRED", "BILLING.SUBSCRIPTION.SUSPENDED"):
+            user.plan = "free"
+            user.billing_status = "expired" if event_type.endswith("EXPIRED") else "suspended"
+            user.plan_expires_at = None
+        elif event_type == "BILLING.SUBSCRIPTION.CANCELLED":
+            user.billing_status = "cancelled"
+        db.commit()
+    return {"ok": True}
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[origin.strip() for origin in os.getenv(
+        "ALLOWED_ORIGINS", "http://127.0.0.1:5500,http://localhost:5500"
+    ).split(",") if origin.strip()],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+from exchange_sync import CurrentPosition, NormalizedTrade, SyncRequest, fetch_exchange_equity, fetch_open_positions, fetch_public_mark_prices, sync_trades_from_exchange
+
+# Keep API credentials in memory only. Once the user connects and saves a
+# snapshot, the running backend can sample account equity periodically without
+# writing exchange secrets to disk.
+BALANCE_SAMPLE_INTERVAL_SECONDS = 5 * 60
+POSITION_SAMPLE_INTERVAL_SECONDS = 20
+BALANCE_WATCHES = {}
+POSITION_SNAPSHOTS = {}
+_balance_sampler_task = None
+_position_sampler_task = None
+
+def _save_balance_snapshot(db: Session, user_id: int, exchange: str, balance_usd: float):
+    captured_at = datetime.now(timezone.utc)
+    snapshot = BalanceSnapshot(
+        user_id=user_id,
+        exchange=exchange,
+        balance_usd=balance_usd,
+        captured_at=captured_at.replace(tzinfo=None),
+    )
+    db.add(snapshot)
+    db.commit()
+    db.refresh(snapshot)
+    return snapshot
+
+async def _sample_connected_balances():
+    while True:
+        await asyncio.sleep(BALANCE_SAMPLE_INTERVAL_SECONDS)
+        for owner_key, payload in list(BALANCE_WATCHES.items()):
+            db = SessionLocal()
+            try:
+                balance_usd = await fetch_exchange_equity(payload)
+                user_id, exchange = owner_key
+                _save_balance_snapshot(db, user_id, exchange, balance_usd)
+            except Exception as exc:
+                print(f"Periodic account-balance sample failed: {exc}")
+            finally:
+                db.close()
+
+async def _sample_connected_positions():
+    while True:
+        await asyncio.sleep(POSITION_SAMPLE_INTERVAL_SECONDS)
+        for owner_key, payload in list(BALANCE_WATCHES.items()):
+            try:
+                positions = await fetch_open_positions(payload)
+                POSITION_SNAPSHOTS[owner_key] = [position.dict() for position in positions]
+            except Exception as exc:
+                print(f"Periodic open-position sample failed: {exc}")
+
+@app.on_event("startup")
+async def start_balance_sampler():
+    global _balance_sampler_task, _position_sampler_task
+    if _balance_sampler_task is None or _balance_sampler_task.done():
+        _balance_sampler_task = asyncio.create_task(_sample_connected_balances())
+    if _position_sampler_task is None or _position_sampler_task.done():
+        _position_sampler_task = asyncio.create_task(_sample_connected_positions())
+
+@app.on_event("shutdown")
+async def stop_balance_sampler():
+    global _balance_sampler_task, _position_sampler_task
+    for task in (_balance_sampler_task, _position_sampler_task):
+        if task is None:
+            continue
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+    _balance_sampler_task = None
+    _position_sampler_task = None
+
+@app.post("/api/exchanges/sync", response_model=List[NormalizedTrade])
+async def sync_exchange(payload: SyncRequest, user: User = Depends(get_pro_user)):
+    return await sync_trades_from_exchange(payload)
+
+@app.post("/api/exchanges/positions", response_model=List[CurrentPosition])
+async def exchange_positions(payload: SyncRequest, user: User = Depends(get_pro_user)):
+    exchange = payload.exchange.lower().strip()
+    positions = await fetch_open_positions(payload)
+    owner_key = (user.id, exchange)
+    POSITION_SNAPSHOTS[owner_key] = [position.dict() for position in positions]
+    BALANCE_WATCHES[owner_key] = payload
+    return positions
+
+@app.get("/api/exchanges/current-positions", response_model=List[CurrentPosition])
+def get_current_positions(exchange: str = Query(...), user: User = Depends(get_pro_user)):
+    key = (user.id, exchange.lower().strip())
+    if key not in POSITION_SNAPSHOTS:
+        raise HTTPException(status_code=404, detail="No current-position snapshot is available")
+    return POSITION_SNAPSHOTS[key]
+
+@app.post("/api/exchanges/balance-snapshot")
+async def exchange_balance_snapshot(payload: SyncRequest, db: Session = Depends(get_db), user: User = Depends(get_pro_user)):
+    balance_usd = await fetch_exchange_equity(payload)
+    exchange = payload.exchange.lower().strip()
+    BALANCE_WATCHES[(user.id, exchange)] = SyncRequest(
+        exchange=exchange,
+        connection_name=payload.connection_name,
+        api_key=payload.api_key,
+        api_secret=payload.api_secret,
+        days=payload.days,
+    )
+    # Keep a first sample immediately so the balance chart has data without
+    # waiting for the periodic sampler's first interval.
+    snapshot = _save_balance_snapshot(db, user.id, exchange, balance_usd)
+    return {
+        "id": snapshot.id,
+        "exchange": snapshot.exchange,
+        "balance_usd": snapshot.balance_usd,
+        "captured_at": snapshot.captured_at.replace(tzinfo=timezone.utc).isoformat(),
+    }
+
+@app.get("/api/exchanges/balance-history")
+def exchange_balance_history(
+    exchange: Optional[str] = None,
+    limit: int = Query(100000, ge=1, le=100000),
+    granularity: str = "daily",
+    start: Optional[str] = None,
+    end: Optional[str] = None,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_pro_user),
+):
+    query = db.query(BalanceSnapshot).filter(BalanceSnapshot.user_id == user.id)
+    if exchange:
+        query = query.filter(BalanceSnapshot.exchange == exchange.lower().strip())
+
+    if granularity == "intraday":
+        # A selected calendar day needs the original samples to show the
+        # balance movement throughout that day.
+        try:
+            if start and end:
+                start_utc = datetime.fromisoformat(start).replace(tzinfo=None)
+                end_utc = datetime.fromisoformat(end).replace(tzinfo=None)
+                query = query.filter(
+                    BalanceSnapshot.captured_at >= start_utc,
+                    BalanceSnapshot.captured_at < end_utc,
+                )
+            snapshots = query.order_by(BalanceSnapshot.captured_at.desc()).limit(min(limit, 5000)).all()
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid balance-history date range")
+    else:
+        # The chart displays daily closing equity outside a single-day view.
+        # Return one snapshot per exchange per day instead of transferring the
+        # full five-minute sampling history on every analytics page visit.
+        daily_query = db.query(
+            BalanceSnapshot.exchange.label("exchange"),
+            func.max(BalanceSnapshot.captured_at).label("captured_at"),
+        ).filter(BalanceSnapshot.user_id == user.id)
+        if exchange:
+            daily_query = daily_query.filter(BalanceSnapshot.exchange == exchange.lower().strip())
+        daily_points = daily_query.group_by(
+            BalanceSnapshot.exchange,
+            func.date(BalanceSnapshot.captured_at),
+        ).subquery()
+        snapshots = db.query(BalanceSnapshot).join(
+            daily_points,
+            and_(
+                BalanceSnapshot.exchange == daily_points.c.exchange,
+                BalanceSnapshot.captured_at == daily_points.c.captured_at,
+            BalanceSnapshot.user_id == user.id,
+            ),
+        ).order_by(BalanceSnapshot.captured_at.desc()).limit(min(limit, 10000)).all()
+    snapshots.reverse()
+    return [
+        {
+            "exchange": item.exchange,
+            "balance_usd": item.balance_usd,
+            "date": item.captured_at.replace(tzinfo=timezone.utc).isoformat(),
+        }
+        for item in snapshots
+    ]
+
+@app.get("/api/market/prices")
+async def market_prices(exchange: str, symbols: str = Query(..., description="Comma-separated futures symbols")):
+    requested_symbols = [symbol for symbol in symbols.split(",") if symbol.strip()]
+    if len(requested_symbols) > 100:
+        raise HTTPException(status_code=400, detail="A maximum of 100 symbols can be refreshed at once")
+    prices = await fetch_public_mark_prices(exchange, requested_symbols)
+    return {"exchange": exchange.lower().strip(), "prices": prices, "updated_at": datetime.now(timezone.utc).isoformat()}
+
+def _calc_period_metrics(trades_list):
+    total_trades = len(trades_list)
+    if total_trades == 0:
+        return {
+            "total_pnl": 0.0,
+            "profit_factor": 0.0,
+            "total_trades": 0,
+        }
+
+    winning_trades = [t for t in trades_list if (t.pnl or 0) >= 0]
+    losing_trades = [t for t in trades_list if (t.pnl or 0) < 0]
+
+    total_pnl = sum(t.pnl or 0 for t in trades_list)
+    gross_profit = sum(t.pnl for t in winning_trades if t.pnl)
+    gross_loss = abs(sum(t.pnl for t in losing_trades if t.pnl))
+
+    profit_factor = (
+        round(gross_profit / gross_loss, 2)
+        if gross_loss > 0
+        else (round(gross_profit, 2) if gross_profit > 0 else 0.0)
+    )
+
+    return {
+        "total_pnl": round(total_pnl, 2),
+        "profit_factor": profit_factor,
+        "total_trades": total_trades,
+    }
+
+
+def _pct_change(current_val, prev_val):
+    if prev_val == 0:
+        return 100.0 if current_val > 0 else (-100.0 if current_val < 0 else 0.0)
+    return round(((current_val - prev_val) / abs(prev_val)) * 100, 1)
+
+
+@app.get("/api/stats")
+def get_dashboard_stats(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    trades = db.query(TradeModel).filter(TradeModel.user_id == user.id).all()
+
+    total_trades = len(trades)
+    if total_trades == 0:
+        return {
+            "total_pnl": 0.0,
+            "win_rate": 0.0,
+            "profit_factor": 0.0,
+            "total_trades": 0,
+            "pnl_change_pct": 0.0,
+            "pf_change_pct": 0.0,
+            "trades_change_pct": 0.0,
+        }
+
+    winning_trades = [t for t in trades if (t.pnl or 0) >= 0]
+    losing_trades = [t for t in trades if (t.pnl or 0) < 0]
+
+    total_pnl = sum(t.pnl or 0 for t in trades)
+    win_rate = round((len(winning_trades) / total_trades) * 100, 1)
+
+    gross_profit = sum(t.pnl for t in winning_trades if t.pnl)
+    gross_loss = abs(sum(t.pnl for t in losing_trades if t.pnl))
+
+    profit_factor = (
+        round(gross_profit / gross_loss, 2)
+        if gross_loss > 0
+        else (round(gross_profit, 2) if gross_profit > 0 else 0.0)
+    )
+
+    now = datetime.utcnow()
+    current_start = now - timedelta(days=30)
+    prev_start = now - timedelta(days=60)
+
+    current_period = [t for t in trades if t.date and t.date >= current_start]
+    prev_period = [t for t in trades if t.date and prev_start <= t.date < current_start]
+
+    cur_m = _calc_period_metrics(current_period)
+    prev_m = _calc_period_metrics(prev_period)
+
+    return {
+        "total_pnl": round(total_pnl, 2),
+        "win_rate": win_rate,
+        "profit_factor": profit_factor,
+        "total_trades": total_trades,
+        "pnl_change_pct": _pct_change(cur_m["total_pnl"], prev_m["total_pnl"]),
+        "pf_change_pct": _pct_change(cur_m["profit_factor"], prev_m["profit_factor"]),
+        "trades_change_pct": _pct_change(cur_m["total_trades"], prev_m["total_trades"]),
+    }
+
+@app.get("/api/pnl-chart")
+def get_chart_data(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    # Достаем все сделки из базы (предполагается, что модель называется Trade)
+    trades = db.query(TradeModel).filter(TradeModel.user_id == user.id).order_by(TradeModel.date.asc()).all()
+    
+    if not trades:
+        return {"labels": [], "values": []}
+
+    # Группируем PnL по датам
+    daily_pnl = defaultdict(float)
+    for trade in trades:
+        # Обрезаем дату до дня (например, "Jun 14"), если в базе полная дата с временем
+        date_str = str(trade.date)[:10] if trade.date else "Unknown"
+        daily_pnl[date_str] += float(trade.pnl or 0)
+
+    # Считаем кумулятивный (накопительный) итог
+    sorted_dates = sorted(daily_pnl.keys())
+    cumulative_sum = 0.0
+    
+    labels = []
+    values = []
+    
+    for date in sorted_dates:
+        cumulative_sum += daily_pnl[date]
+        labels.append(date)
+        values.append(round(cumulative_sum, 2))
+
+    return {
+        "labels": labels,
+        "values": values
+    }
+
+@app.get("/api/trades")
+def get_trades(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    trades = db.query(TradeModel).filter(TradeModel.user_id == user.id).all()
+    return trades
+
+@app.post("/api/trades/import")
+async def import_trades(file: UploadFile = File(...), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    try:
+        # 1. Проверяем, что файл передан и имеет расширение .csv
+        if not file.filename or not file.filename.lower().endswith('.csv'):
+            raise HTTPException(status_code=400, detail="Файл должен быть в формате CSV")
+        
+        # 2. Читаем содержимое
+        content = await file.read()
+        if not content:
+            raise HTTPException(status_code=400, detail="Загруженный файл пуст")
+            
+        # 3. Декодируем с автоопределением кодировки
+        decoded = None
+        for enc in ('utf-8', 'cp1251', 'latin-1'):
+            try:
+                decoded = content.decode(enc)
+                break
+            except UnicodeDecodeError:
+                continue
+                
+        if not decoded:
+            raise HTTPException(status_code=400, detail="Не удалось определить кодировку файла")
+
+        reader = csv.DictReader(io.StringIO(decoded))
+        headers = {str(header or "").strip().lower().replace(" ", "_") for header in (reader.fieldnames or [])}
+        if not headers.intersection({"pair", "symbol", "market"}) or not headers.intersection({"pnl", "realized_pnl", "closed_pnl", "profit"}):
+            raise HTTPException(status_code=400, detail="Неподдерживаемый формат CSV. Нужны столбцы Pair/Symbol и PnL/Profit.")
+
+        imported_trades = []
+        for row in reader:
+            if not row or not any(str(value or "").strip() for value in row.values()):
+                continue
+            trade_pair = row.get('pair') or row.get('Pair') or row.get('symbol') or row.get('Symbol') or row.get('market') or row.get('Market')
+            trade_direction = row.get('direction') or row.get('Direction') or row.get('side') or row.get('Side')
+            try:
+                trade_entry = float(row.get('entry_price') or row.get('Entry Price') or row.get('avgEntryPrice') or 0)
+                trade_exit = float(row.get('exit_price') or row.get('Exit Price') or row.get('avgExitPrice') or 0)
+                trade_pnl = float(row.get('pnl') or row.get('PnL') or row.get('realized_pnl') or row.get('Realized PnL') or row.get('closed_pnl') or row.get('Closed PnL') or row.get('profit') or row.get('Profit') or 0)
+            except (TypeError, ValueError) as error:
+                raise HTTPException(status_code=400, detail="В CSV найдены некорректные числовые значения цены или PnL.") from error
+            if not trade_pair:
+                raise HTTPException(status_code=400, detail="В одной из строк CSV отсутствует торговая пара.")
+            trade_strategy = row.get('strategy') or row.get('Strategy')
+            imported_trades.append(TradeModel(
+                user_id=user.id,
+                pair=trade_pair,
+                direction=trade_direction,
+                entry_price=trade_entry,
+                exit_price=trade_exit,
+                pnl=trade_pnl,
+                strategy=trade_strategy,
+            ))
+
+        if not imported_trades:
+            raise HTTPException(status_code=400, detail="В CSV не найдено ни одной строки со сделкой.")
+
+        # Replace only the CSV/manual dataset after validation. API imports
+        # remain stored separately in the browser's API trade collection.
+        db.query(TradeModel).filter(TradeModel.user_id == user.id).delete(synchronize_session=False)
+        db.add_all(imported_trades)
+        db.commit()
+        imported_count = len(imported_trades)
+            
+        return {"message": f"Успешно импортировано сделок: {imported_count}"}
+        
+    except HTTPException as he:
+        raise he
+    except Exception as e:
+        db.rollback()
+        print(f"Критическая ошибка при импорте: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Ошибка обработки: {str(e)}")
+
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+
+@app.get("/", include_in_schema=False)
+def frontend_home():
+    return RedirectResponse(url="/pages/index.html")
+
+app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")

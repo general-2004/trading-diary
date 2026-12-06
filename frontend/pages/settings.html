@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../css/index.css?v=accounts-20261206-3">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-thin-rounded/css/uicons-thin-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-bold-rounded/css/uicons-bold-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-solid-rounded/css/uicons-solid-rounded.css">
+    <title>TradeLog · Settings</title>
+</head>
+<body>
+
+    <div class="form-overlay">
+        <div class="user-form">
+            <h1 style="color:white">Settings</h1>
+            <div class="form-block">
+                <label for="name">Username</label>
+                <input type="text" id="name" maxlength="60">
+            </div>
+
+            <div class="form-block">
+                <label for="edit-currency">Base currency</label>
+                <select id="edit-currency">
+                    <option value="USD">USD</option>
+                    <option value="EUR">EUR</option>
+                    <option value="RUB">RUB</option>
+                    <option value="USDT">USDT</option>
+                </select>
+            </div>
+
+            <div class="form-block">
+                <label for="edit-time">Time zone</label>
+                <select id="edit-time">
+                    <option value="UTC-08:00">UTC-08:00 — US West Coast, Canada</option>
+                    <option value="UTC-05:00">UTC-05:00 — US East Coast, Canada</option>
+                    <option value="UTC-03:00">UTC-03:00 — Argentina, Brazil</option>
+                    <option value="UTC+00:00">UTC+00:00 — UK, Iceland, Ghana</option>
+                    <option value="UTC+01:00">UTC+01:00 — Netherlands, Germany, France</option>
+                    <option value="UTC+02:00">UTC+02:00 — Ukraine, Finland, South Africa</option>
+                    <option value="UTC+03:00">UTC+03:00 — Türkiye, Saudi Arabia, Moscow</option>
+                    <option value="UTC+04:00">UTC+04:00 — UAE, Oman</option>
+                    <option value="UTC+05:00">UTC+05:00 — Pakistan, Uzbekistan</option>
+                    <option value="UTC+05:30">UTC+05:30 — India, Sri Lanka</option>
+                    <option value="UTC+07:00">UTC+07:00 — Thailand, Vietnam</option>
+                    <option value="UTC+08:00">UTC+08:00 — China, Singapore, Malaysia</option>
+                    <option value="UTC+09:00">UTC+09:00 — Japan, South Korea</option>
+                    <option value="UTC+10:00">UTC+10:00 — Eastern Australia</option>
+                    <option value="UTC+12:00">UTC+12:00 — New Zealand, Fiji</option>
+                </select>
+            </div>
+            <div class="form-block">
+                <label for="edit-language">Language</label>
+                <select id="edit-language">
+                    <option value="en">English</option>
+                    <option value="ru">Русский</option>
+                </select>
+            </div>
+            <div class="user-form-actions">
+                <button type="button" class="form-btn-cancel" onclick="closeEditProfile()">Cancel</button>
+                <button type="submit" class="form-btn-save">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-container">
+        <section class="navigation">
+            <div class="logo">
+                <a href="index.html" class="brand-link" aria-label="TradeLog home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-name">Trade<span>Log</span></span></a>
+            </div>
+
+            <nav id="navigation">
+                <label for="navigation">WORKSPACE</label>
+                <a href="index.html"><i class="fi fi-rr-apps"></i>Dashboard</a>
+                <a href="trade-history.html"><i class="fi fi-rr-exchange header-icon"></i>Trade History</a>
+                <a href="analitics.html"><i class="fi fi-rr-chart-histogram"></i>Analytics</a>
+                <a href="settings.html" class="is-active"><i class="fi fi-rr-settings-sliders"></i>Settings</a>
+            </nav>
+
+            <div class="auto-sync-trades">
+                <h3><i class="fi fi-tr-stars"></i>Auto-sync-trades</h3>
+                <p>Connect your exchange to keep your
+                    journal up to date</p>
+                <a href="log-new-trade.html">Connect exchange</a>
+            </div>
+            <hr>
+            <div class="user">
+                <div class="user-initials">KM</div>
+                <div class="user-data">
+                    <h3>Kirill Melnikov</h3>
+                    <p>Pro account</p>
+                </div>
+                <a href="#"><i class="fi fi-tr-menu-dots"></i></a>
+            </div>
+        </section>
+        
+        <section class="main">
+            <header>
+                <div class="header">
+                    <h1>Settings</h1>
+                    <p>Manage your account, trading preferences, and integrations.</p>
+                </div>
+
+                <div class="header-right">
+                    <button class="notification-button" type-button>
+                        <i class="fi fi-tr-bell"></i>
+                    </button>
+
+                    <button class="calendar-button" type="button">
+                        <i class="fi fi-tr-calendar-clock"></i> Last 30 Days
+                    </button>
+
+                    <a href="log-new-trade.html"><i class="fi fi-rr-plus"></i> Log new trade</a>   
+                </div>
+            </header>
+            
+            <section class="middle-section-data">
+                <div class="settings-blocks">
+                    <div class="profile-preferences">
+                        <div class="profile">
+                            <div class="profile-data">
+                                <p>Profile</p>
+                                <h2>Personal information</h2>
+                            </div>
+
+                            <div class="user" id="user-settings">
+                                <div class="user-initials">KM</div>
+                                    <div class="user-data">
+                                        <h3>Kirill Melnikov</h3>
+                                        <p>Pro account</p>
+                                    </div>
+                                    <button type="button" class="edit-profile-button" onclick="openEditProfile()">Edit profile</button>
+                                </div>
+                            </div>
+
+                        <div class="preferences">
+                            <div class="preferences-data">
+                                <p>Preferences</p>
+                                <h2>Trading journal</h2>
+                            </div>
+                            <div class="preferences-settings">
+                                <hr>
+                                <div class="preferences-data preference-row">
+                                    <div class="preference-copy"><h2>Base currency</h2><p>Currency used across your dashboard</p></div>
+                                    <span class="preference-value" id="currency-value">USD</span>
+                                </div>
+                                <hr>
+                                <div class="preferences-data preference-row">
+                                    <div class="preference-copy"><h2>Timezone</h2><p>Used to group trades by trading day</p></div>
+                                    <span class="preference-value" id="timezone-value">UTC+01:00</span>
+                                </div>
+                                <hr>
+                                <div class="preferences-data preference-row">
+                                    <div class="preference-copy"><h2>Language</h2><p>Choose the language used in the app</p></div>
+                                    <span class="preference-value" id="language-value">English</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="integrations">
+                        <div class="integrations-text">
+                            <p>Integrations</p>
+                            <h2>Connected exchanges</h2>
+                        </div>
+
+                        <div class="no-exchange-connected">
+                            <i class="fi fi-br-link-alt"></i>
+                            <div class="no-exchange-connected-text">
+                                <h2>No exchange connected</h2>
+                                <p>Connect an exchange to automatically sync your trades.</p>
+                            </div>
+                            <a href="log-new-trade.html" class="connect-exchange">Connect exchange</a>   
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </section>
+        </div>
+    <script src="../js/index.js?v=accounts-20261206-3"></script>
+</body>
+</html>

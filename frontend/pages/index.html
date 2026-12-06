@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../css/index.css?v=accounts-20261206-3">
+    <script>
+        try {
+            if (sessionStorage.getItem('tradelog-splash-seen') === 'true') {
+                document.documentElement.classList.add('skip-page-loader');
+            } else {
+                sessionStorage.setItem('tradelog-splash-seen', 'true');
+                document.documentElement.classList.add('show-page-loader');
+            }
+        } catch {
+            document.documentElement.classList.add('skip-page-loader');
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-thin-rounded/css/uicons-thin-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-bold-rounded/css/uicons-bold-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-solid-rounded/css/uicons-solid-rounded.css">
+    <title>TradeLog · Dashboard</title>
+</head>
+<body>
+    <!-- Полноэкранный прелоудер -->
+<div id="page-loader" class="loader-overlay">
+    <div class="loader-card">
+        <div class="circular-progress">
+            <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="bg-circle" cx="60" cy="60" r="48"></circle>
+                <circle id="loader-progress-circle" class="progress-circle" cx="60" cy="60" r="48"></circle>
+            </svg>
+            <div class="progress-text">
+                <span id="loader-percent">0%</span>
+                <span class="progress-label">Loading</span>
+            </div>
+        </div>
+        <div class="loader-title">Trade<span>Log</span></div>
+    </div>
+</div>
+    <div class="dashboard-container">
+        <section class="navigation">
+            <div class="logo">
+                <a href="index.html" class="brand-link" aria-label="TradeLog home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-name">Trade<span>Log</span></span></a>
+            </div>
+
+            <nav id="navigation">
+                <label for="navigation">WORKSPACE</label>
+                <a href="index.html" class="is-active"><i class="fi fi-rr-apps"></i>Dashboard</a>
+                <a href="trade-history.html"><i class="fi fi-rr-exchange header-icon"></i>Trade History</a>
+                <a href="analitics.html"><i class="fi fi-rr-chart-histogram"></i>Analytics</a>
+                <a href="settings.html"><i class="fi fi-rr-settings-sliders"></i>Settings</a>
+            </nav>
+
+            <div class="auto-sync-trades">
+                <h3><i class="fi fi-tr-stars"></i>Auto-sync-trades</h3>
+                <p>Connect your exchange to keep your
+                    journal up to date</p>
+                <a href="log-new-trade.html">Connect exchange</a>
+            </div>
+            <hr>
+            <div class="user">
+                <div class="user-initials">KM</div>
+                <div class="user-data">
+                    <h3>Kirill Melnikov</h3>
+                    <p>Pro account</p>
+                </div>
+                <a href="#"><i class="fi fi-tr-menu-dots"></i></a>
+            </div>
+        </section>
+
+        <section class="main">
+            <header>
+                <div class="header">
+                    <h1 id="welcome-title">Welcome back, Kirill</h1>
+                    <p id="dashboard-period-subtitle">Here’s your trading performance for the last 30 days.</p>
+                </div>
+
+                <div class="header-right">
+                    <button class="notification-button" type-button>
+                        <i class="fi fi-tr-bell"></i>
+                    </button>
+
+                    <button class="calendar-button" type="button">
+                        <i class="fi fi-tr-calendar-clock"></i> Last 30 Days
+                    </button>
+
+                    <a href="log-new-trade.html"><i class="fi fi-rr-plus"></i> Log new trade</a>   
+                </div>
+            </header>
+           <div class="blocks"> 
+                <div class="data">
+                <div class="data-block">
+                    <div class="top-data">
+                        <p>Total PnL</p>
+                        <i class="fi fi-br-wallet"></i>
+                    </div>
+                    <h2 id="total-pnl">$0.00</h2><br>
+                    <div class="bottom-data">
+                        <span id="pnl-sub">--</span>
+                        <p>vs. previous period</p>
+                    </div>
+                </div>
+
+                <div class="data-block">
+                    <div class="top-data">
+                        <p>Win Rate</p>
+                        <i class="fi fi-br-bullseye-arrow"></i>
+                    </div>
+                    <h2 id="win-rate">0%</h2><br>
+                    <div class="bottom-data">
+                        <span id="winrate-sub">--</span>
+                        <p>trades summary</p>
+                    </div>
+                </div>
+
+                <div class="data-block">
+                    <div class="top-data">
+                        <p>Profit Factor</p>
+                        <i class="fi fi-br-heart-rate"></i>
+                    </div>
+                    <h2 id="profit-factor">0.00</h2><br>
+                    <div class="bottom-data">
+                        <span id="pf-sub">--</span>
+                        <p>performance</p>
+                    </div>
+                </div>
+
+                <div class="data-block">
+                    <div class="top-data">
+                        <p>Total Trades</p>
+                        <i class="fi fi-rr-exchange red-exchange"></i>
+                    </div>
+                    <h2 id="total-trades">0</h2><br>
+                    <div class="bottom-data">
+                        <span id="trades-sub">--</span>
+                        <p>vs. previous period</p>
+                    </div>
+                </div>
+            </div>
+</div>
+
+            <div class="middle-data">
+                <div class="chart">
+                    <div class="chart-header">
+                        <div>
+                            <p class="chart-subtitle">PERFORMANCE</p>
+                            <div class="chart-header-data">
+                                <h2>Cumulative PnL</h2>
+                                <span id="total-pnl-badge" class="pnl-badge">+$0.00</span>
+                            </div>
+                        </div>
+                        <div class="chart-tabs" role="group" aria-label="Chart view">
+                            <button type="button" class="is-active" data-chart-mode="pnl" aria-pressed="true">PnL</button>
+                            <button type="button" data-chart-mode="balance" aria-pressed="false" title="Pro: account balance history">Balance <i class="fi fi-rr-lock balance-pro-lock" aria-hidden="true" hidden></i></button>
+                        </div>
+                    </div>
+
+                    <div class="pnl-chart-box">
+                        <canvas id="pnlChart"></canvas>
+                    </div>
+                    <div class="pnl-chart-box" hidden>
+                        <canvas id="balanceChart"></canvas>
+                        <div id="balance-chart-empty" class="balance-chart-empty" hidden>Sync your exchange to start tracking account balance.</div>
+                    </div>
+                </div>
+
+                <div class="strategy">
+                    <div class="strategy-card">
+                        <div class="strategy-top">
+                            <div>
+                                <p class="strategy-eyebrow">STRATEGY PERFORMANCE</p>
+                                <h2 class="strategy-title">Win / Loss by Setup</h2>
+                            </div>
+                            <div class="strategy-legend">
+                                <span class="legend-item"><i class="dot win"></i>Wins</span>
+                                <span class="legend-item"><i class="dot loss"></i>Losses</span>
+                            </div>
+                        </div>
+
+                        <div id="setup-list" class="setup-list">
+                            <!-- Сюда JS рендерит строки сетапов -->
+                        </div>
+                        <div id="best-setup-banner" class="best-setup-banner">
+                            <span class="best-setup-left">✦ Best win rate</span>
+                            <span id="best-setup-meta" class="best-setup-meta">—</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="bottom-data">
+                <div class="recent-trades">
+                    <div class="trades-header">
+                        <div class="trades-text">
+                            <p>TRADING JOURNAL</p>
+                            <h2>Recent Trades</h2>
+                        </div>
+                            <div class="trades-header-button">
+                                <a href="trade-history.html">View all trades ></a>
+                            </div>
+                    </div>
+                        <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                            <thead>
+                                <tr style="border-bottom: 1px solid #1f2937; color: #6b7280; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; transform:translateY(6px)">
+                                    <th style="padding-bottom: 14px; padding-left: 12px;">Date</th>
+                                    <th style="padding-bottom: 14px; padding-left: 12px;">Asset / Symbol</th>
+                                    <th style="padding-bottom: 14px; padding-left: 12px;">Side</th>
+                                    <th style="padding-bottom: 14px; padding-left: 12px;">Entry Price</th>
+                                    <th style="padding-bottom: 14px; padding-left: 12px;">Exit Price</th>
+                                    <th style="padding-bottom: 14px; padding-left: 12px;">Net PnL</th>
+                                    <th style="padding-bottom: 14px; padding-left: 12px;">Strategy Tag</th>
+                                    <th style="padding-bottom: 14px; padding-left: 12px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="trades-table-body">
+                                <!-- Сюда JS динамически отрисует ровно 5 трейдов -->
+                            </tbody>
+                        </table>
+                </div>
+            </div>
+        </div>
+        </section>
+    </div>
+    <section id="first-import-welcome" class="first-import-welcome" hidden aria-labelledby="first-import-title">
+        <div class="welcome-grid-glow" aria-hidden="true"></div>
+        <header class="welcome-screen-header">
+            <a href="index.html" class="brand-link" aria-label="TradeLog home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-name">Trade<span>Log</span></span></a>
+            <button type="button" class="welcome-plans-button" data-open-plans><i class="fi fi-rr-sparkles" aria-hidden="true"></i> <span>Plans</span></button>
+        </header>
+        <div class="welcome-candles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <main class="welcome-screen-content">
+            <span class="welcome-eyebrow"><i class="fi fi-rr-chart-histogram" aria-hidden="true"></i> YOUR TRADING JOURNAL</span>
+            <h1 id="first-import-title">Turn every trade into a clearer strategy.</h1>
+            <p>Import your history to see your performance, spot patterns, and build better habits.</p>
+            <a class="welcome-get-started" href="log-new-trade.html#csv-import"><i class="fi fi-rr-file-csv" aria-hidden="true"></i> Get started with CSV</a>
+            <button type="button" class="welcome-skip-button" data-onboarding-dismiss>Explore without importing</button>
+        </main>
+        <div class="welcome-bottom-note"><span class="welcome-live-dot"></span> Your trades stay yours</div>
+    </section>
+    <div id="pro-feature-overlay" class="pro-modal-backdrop" hidden>
+        <div class="pro-modal-card" role="dialog" aria-modal="true">
+            <button type="button" class="pro-modal-close" data-overlay-close>&times;</button>
+            <div class="lock-icon-badge"><i class="fi fi-rr-lock"></i></div>
+            <h3 data-overlay-title>Choose your plan</h3>
+            <p data-overlay-desc>Unlock this feature with Pro, or keep using the Free plan.</p>
+            <div class="pro-plan-options">
+                <button type="button" class="pro-plan-card" data-choose-plan="free"><span class="pro-plan-name" data-plan-name="free">Free</span><strong>$0</strong><span class="pro-plan-period" data-plan-period="free">forever</span><span class="pro-plan-action" data-plan-action="free">Continue with Free</span></button>
+                <button type="button" class="pro-plan-card pro-plan-card-featured" data-choose-plan="monthly"><span class="pro-plan-name" data-plan-name="monthly">Pro · Monthly</span><strong>$9.99</strong><span class="pro-plan-period" data-plan-period="monthly">per month</span><span class="pro-plan-action" data-plan-action="monthly">Choose monthly</span></button>
+                <button type="button" class="pro-plan-card" data-choose-plan="yearly"><span class="pro-plan-name" data-plan-name="yearly">Pro · Yearly</span><strong>$89.99</strong><span class="pro-plan-period" data-plan-period="yearly">per year</span><span class="pro-plan-action" data-plan-action="yearly">Choose yearly</span></button>
+            </div>
+            <p class="pro-billing-note" data-billing-note>Demo plan switch only. Payment processing is not connected yet.</p>
+            <div class="pro-modal-actions"><button type="button" class="pro-modal-secondary" data-overlay-close>Close</button></div>
+        </div>
+    </div>
+    <div id="strategy-manager-overlay" class="strategy-manager-overlay" hidden>
+        <section class="strategy-manager-card" role="dialog" aria-modal="true" aria-labelledby="strategy-manager-title">
+            <button type="button" class="strategy-manager-close" data-close-strategy-manager aria-label="Close">&times;</button>
+            <p class="strategy-manager-eyebrow">PRO STRATEGY LIBRARY</p>
+            <h2 id="strategy-manager-title">Add strategy</h2>
+            <p class="strategy-manager-description">Choose a setup and optionally attach a TradingView screenshot.</p>
+            <div class="strategy-preset-list" role="group" aria-label="Strategy templates">
+                <button type="button" class="strategy-preset-chip is-selected" data-strategy-preset="SMC">SMC</button>
+                <button type="button" class="strategy-preset-chip" data-strategy-preset="FVG">FVG</button>
+                <button type="button" class="strategy-preset-chip" data-strategy-preset="Breakout">Breakout</button>
+                <button type="button" class="strategy-preset-chip" data-strategy-preset="Retest">Retest</button>
+                <button type="button" class="strategy-preset-chip" data-strategy-preset="Liquidity Sweep">Liquidity Sweep</button>
+                <button type="button" class="strategy-preset-chip" data-strategy-preset="Trend Reversal">Trend Reversal</button>
+                <button type="button" class="strategy-preset-chip" data-strategy-preset="Support &amp; Resistance">Support &amp; Resistance</button>
+            </div>
+            <label class="strategy-image-picker" for="strategy-chart-image">
+                <input id="strategy-chart-image" type="file" accept="image/*" hidden>
+                <span class="strategy-image-picker-icon">+</span>
+                <span><strong>Add TradingView image</strong><small>Optional · saved on this device</small></span>
+            </label>
+            <div class="strategy-image-preview" id="strategy-image-preview" hidden>
+                <button type="button" class="strategy-image-remove" id="strategy-image-remove" aria-label="Remove image" title="Remove image" hidden>&times;</button>
+            </div>
+            <p class="strategy-manager-status" id="strategy-manager-status" aria-live="polite"></p>
+            <div class="strategy-manager-actions">
+                <button type="button" class="strategy-cancel-button" data-close-strategy-manager>Cancel</button>
+                <button type="button" class="strategy-save-button" id="save-strategy-button">Save strategy</button>
+            </div>
+        </section>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="../js/index.js?v=accounts-20261206-3"></script>
+</body>
+</html>

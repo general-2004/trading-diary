@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../css/index.css?v=accounts-20261206-3">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-thin-rounded/css/uicons-thin-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-bold-rounded/css/uicons-bold-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-solid-rounded/css/uicons-solid-rounded.css">
+    <title>TradeLog · Analytics</title>
+</head>
+<body>
+    <div class="dashboard-container">
+        <section class="navigation">
+            <div class="logo">
+                <a href="index.html" class="brand-link" aria-label="TradeLog home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-name">Trade<span>Log</span></span></a>
+            </div>
+
+            <nav id="navigation">
+                <label for="navigation">WORKSPACE</label>
+                <a href="index.html"><i class="fi fi-rr-apps"></i>Dashboard</a>
+                <a href="trade-history.html"><i class="fi fi-rr-exchange header-icon"></i>Trade History</a>
+                <a href="analitics.html" class="is-active"><i class="fi fi-rr-chart-histogram"></i>Analytics</a>
+                <a href="settings.html"><i class="fi fi-rr-settings-sliders"></i>Settings</a>
+            </nav>
+
+            <div class="auto-sync-trades">
+                <h3><i class="fi fi-tr-stars"></i>Auto-sync-trades</h3>
+                <p>Connect your exchange to keep your
+                    journal up to date</p>
+                <a href="log-new-trade.html">Connect exchange</a>
+            </div>
+            <hr>
+            <div class="user">
+                <div class="user-initials">KM</div>
+                <div class="user-data">
+                    <h3>Kirill Melnikov</h3>
+                    <p>Pro account</p>
+                </div>
+                <a href="#"><i class="fi fi-tr-menu-dots"></i></a>
+            </div>
+        </section>
+
+        <section class="main">
+            <header>
+                <div class="header">
+                    <h1>Analytics</h1>
+                    <p>Find patterns and improve your strategy.</p>
+                </div>
+
+                <div class="header-right">
+                    <button class="notification-button" type="button">
+                        <i class="fi fi-tr-bell"></i>
+                    </button>
+
+                    <button class="calendar-button" type="button">
+                        <i class="fi fi-tr-calendar-clock"></i> Last 30 Days
+                    </button>
+
+                    <a href="log-new-trade.html"><i class="fi fi-rr-plus"></i> Log new trade</a>
+                </div>
+            </header>
+
+            <section class="middle-section-data">
+                <div class="grid-analitics-blocks">
+                    <div class="best-performance">
+                        <div class="edge-ai-header">
+                            <span class="edge-ai-badge">✦ EDGE AI</span>
+                            <h2 id="edge-ai-title">Analyzing your trades...</h2>
+                            <p id="edge-ai-desc">Collecting stats by day of week and setup.</p>
+                        </div>
+                    </div>
+
+                    <!-- Первый ряд: Cumulative PnL (заглушка первой диагонали) + Win / Loss -->
+
+<div class="analitics-block-div">
+
+<div class="analitics-block-wide" data-placeholder-overlay="true" data-overlay-key="account-balance">
+
+<div class="analitics-block-text">
+
+<p>ACCOUNT EQUITY</p>
+
+<h2>Exchange Balance</h2>
+
+</div>
+<div id="analytics-balance-badge" class="analytics-pnl-badge">—</div>
+<div class="pnl-chart-box">
+    <canvas id="analytics-pnl-chart"></canvas>
+    <div id="analytics-balance-empty" class="balance-chart-empty" hidden>No balance snapshots yet. Connect an exchange and sync to start tracking account equity.</div>
+</div>
+
+<div class="pro-lock-placeholder analitics-pro" hidden></div>
+
+<div class="block-placeholder-content">
+
+<div class="pro-lock-placeholder" hidden></div>
+
+<i class="fi fi-rr-lock"></i>
+
+<p class="placeholder-stub-text">Exchange balance history is a Pro feature</p>
+
+<span class="placeholder-hint">Click to open details overlay</span>
+
+</div>
+
+
+
+<!-- Слот под будущий оверлей -->
+
+<div class="block-future-overlay" data-overlay-for="account-balance" hidden></div>
+
+</div>
+
+                        <div class="analitics-block">
+                            <div class="analitics-block-text">
+                                <p>Effectiveness</p>
+                                <h2>Win / Loss</h2>
+                            </div>
+                            <div class="win-loss-body">
+                                <div class="ring-chart" id="win-loss-donut" style="--pct: 0; --ring-color: #34d399;">
+                                    <div class="ring-inner">
+                                        <strong id="analytics-win-rate">0.0%</strong>
+                                        <span>Win rate</span>
+                                    </div>
+                                </div>
+                                <div class="win-loss-legend">
+                                    <i class="dot win"></i><div><span>Winners</span><strong id="analytics-wins-count">0</strong></div>
+                                    <i class="dot loss"></i><div><span>Losers</span><strong id="analytics-losses-count">0</strong></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Второй ряд: Best pairs + Risk control (заглушка первой диагонали) -->
+                    <div class="analitics-block-div">
+                        <div class="analitics-block-wide">
+                            <div class="analitics-block-text">
+                                <p>By instruments</p>
+                                <h2>Best pairs</h2>
+                            </div>
+                            <div id="top-pairs-list" class="top-pairs-list"></div>
+                            <a href="trade-history.html" class="view-trades">View all trades &gt;</a>
+                        </div>
+
+                        <div class="analitics-block" data-placeholder-overlay="true" data-overlay-key="risk-control">
+    <div class="analitics-block-text">
+        <p>Discipline</p>
+        <h2>Risk control</h2>
+    </div>
+
+                            <div class="risk-preview-wrap">
+                                <div class="risk-preview-body">
+                                    <div class="risk-preview-top">
+                                        <div class="ring-chart risk-preview-ring" id="risk-score-donut" style="--pct: 0; --ring-color: #5CE1A6;">
+                                            <div class="ring-inner">
+                                                <strong id="risk-score-value">0</strong>
+                                                <span>/ 100</span>
+                                            </div>
+                                        </div>
+                                        <div class="risk-preview-status">
+                                            <strong class="risk-status-title" id="risk-score-status">No data</strong>
+                                            <span>Score for the selected period</span>
+                                        </div>
+                                    </div>
+
+                                    <hr class="risk-preview-divider">
+
+                                    <div class="risk-preview-metrics">
+                                        <div class="risk-metric-line">
+                                            <span>Average risk / trade</span>
+                                            <strong id="risk-avg-trade">0.0%</strong>
+                                        </div>
+                                        <div class="risk-metric-line">
+                                            <span>Max. drawdown</span>
+                                            <strong id="risk-max-drawdown">$0.00</strong>
+                                        </div>
+                                        <div class="risk-metric-line">
+                                            <span>Stop-loss compliance</span>
+                                            <strong class="risk-metric-good" id="risk-win-ratio">0%</strong>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="pro-lock-placeholder" hidden></div>
+                            </div>
+
+                            <div class="block-future-overlay" data-overlay-for="risk-control" hidden></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </section>
+    </div>
+
+
+    <div id="pro-feature-overlay" class="pro-modal-backdrop" hidden>
+    <div class="pro-modal-card">
+        <button type="button" class="pro-modal-close" data-overlay-close>&times;</button>
+        <div class="lock-icon-badge">
+            <i class="fi fi-rr-lock"></i>
+        </div>
+        <h3 data-overlay-title>Choose your plan</h3>
+        <p data-overlay-desc>Unlock this feature with Pro, or keep using the Free plan.</p>
+        <div class="pro-plan-options">
+            <button type="button" class="pro-plan-card" data-choose-plan="free"><span class="pro-plan-name" data-plan-name="free">Free</span><strong>$0</strong><span class="pro-plan-period" data-plan-period="free">forever</span><span class="pro-plan-action" data-plan-action="free">Continue with Free</span></button>
+            <button type="button" class="pro-plan-card pro-plan-card-featured" data-choose-plan="monthly"><span class="pro-plan-name" data-plan-name="monthly">Pro · Monthly</span><strong>$9.99</strong><span class="pro-plan-period" data-plan-period="monthly">per month</span><span class="pro-plan-action" data-plan-action="monthly">Choose monthly</span></button>
+            <button type="button" class="pro-plan-card" data-choose-plan="yearly"><span class="pro-plan-name" data-plan-name="yearly">Pro · Yearly</span><strong>$89.99</strong><span class="pro-plan-period" data-plan-period="yearly">per year</span><span class="pro-plan-action" data-plan-action="yearly">Choose yearly</span></button>
+        </div>
+        <p class="pro-billing-note" data-billing-note>Demo plan switch only. Payment processing is not connected yet.</p>
+        <div class="pro-modal-actions"><button type="button" class="pro-modal-secondary" data-overlay-close>Close</button></div>
+    </div>
+</div>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="../js/index.js?v=accounts-20261206-3"></script>
+</body>
+</html>

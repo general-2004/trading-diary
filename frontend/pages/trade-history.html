@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../css/index.css?v=accounts-20261206-3">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-thin-rounded/css/uicons-thin-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-bold-rounded/css/uicons-bold-rounded.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-solid-rounded/css/uicons-solid-rounded.css">
+    <title>TradeLog · Trade History</title>
+</head>
+<body>
+    <div class="dashboard-container">
+        <section class="navigation">
+            <div class="logo">
+                <a href="index.html" class="brand-link" aria-label="TradeLog home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-name">Trade<span>Log</span></span></a>
+            </div>
+
+            <nav id="navigation">
+                <label for="navigation">WORKSPACE</label>
+                <a href="index.html"><i class="fi fi-rr-apps"></i>Dashboard</a>
+                <a href="trade-history.html" class="is-active"><i class="fi fi-rr-exchange header-icon"></i>Trade History</a>
+                <a href="analitics.html"><i class="fi fi-rr-chart-histogram"></i>Analytics</a>
+                <a href="settings.html"><i class="fi fi-rr-settings-sliders"></i>Settings</a>
+            </nav>
+
+            <div class="auto-sync-trades">
+                <h3><i class="fi fi-tr-stars"></i>Auto-sync-trades</h3>
+                <p>Connect your exchange to keep your
+                    journal up to date</p>
+                <a href="log-new-trade.html">Connect exchange</a>
+            </div>
+            <hr>
+            <div class="user">
+                <div class="user-initials">KM</div>
+                <div class="user-data">
+                    <h3>Kirill Melnikov</h3>
+                    <p>Pro account</p>
+                </div>
+                <a href="#"><i class="fi fi-tr-menu-dots"></i></a>
+            </div>
+        </section>
+        
+        <section class="main">
+            <header>
+                <div class="header">
+                    <h1>Trade History</h1>
+                    <p>Review and analyze every trade in your journal.</p>
+                </div>
+
+                <div class="header-right">
+                    <button class="notification-button" type-button>
+                        <i class="fi fi-tr-bell"></i>
+                    </button>
+
+                    <button class="calendar-button" type="button">
+                        <i class="fi fi-tr-calendar-clock"></i> Last 30 Days
+                    </button>
+
+                    <a href="log-new-trade.html"><i class="fi fi-rr-plus"></i> Log new trade</a>   
+                </div>
+            </header>
+
+            <div class="trading-filtration-blocks">
+                <div class="trade-stats-container">
+                    <div class="stat-block">
+                        <p>Total trades</p>
+                        <h2 id="total-trades">0</h2>
+                    </div>
+                    <div class="stat-block">
+                        <p>Winning trades</p>
+                        <h2 id="winning-trades" style="color: #34d399;">0</h2>
+                    </div>
+                    <div class="stat-block">
+                        <p>Losing trades</p>
+                        <h2 id="losing-trades" style="color: #f87171;">0</h2>
+                    </div>
+                    <div class="stat-block">
+                        <p>Average PnL</p>
+                        <h2 id="avg-pnl">$0.00</h2>
+                    </div>
+                </div>
+
+                <section class="current-trades-panel" aria-labelledby="current-trades-title">
+                    <div class="current-trades-panel-header">
+                        <div><span class="section-eyebrow">LIVE POSITIONS</span><h2 id="current-trades-title">Current Trades</h2></div>
+                        <span id="current-trades-count" class="current-trades-count">0 open positions</span>
+                    </div>
+                    <p id="current-trades-status" class="current-trades-status" hidden></p>
+                    <div id="current-trades-content" class="current-trades-content"></div>
+                </section>
+
+                <div class="trading-filtration">
+                        <div class="trading-filtration-header">
+                            <div class="icon-button"><i class="fi fi-rr-search"></i> <input type="text" placeholder="Search by symbol" maxlength="9"></div>
+                            <div class="filtration-header-buttons">
+                                <div class="icon-button"><button id="trade-filters-toggle" type="button" aria-expanded="false" aria-controls="trade-advanced-filters"><i class="fi fi-rr-filter"></i>Filters</button></div>
+                                <div class="icon-button"><button id="trade-export-button" type="button"><i class="fi fi-rr-download"></i>Export</button></div>
+                            </div>
+                        </div>
+
+                        <form id="trade-advanced-filters" class="trade-advanced-filters" hidden>
+                            <label>From date<input type="date" name="from"></label>
+                            <label>To date<input type="date" name="to"></label>
+                            <label>Strategy<select name="strategy"><option value="">All strategies</option></select></label>
+                            <label>Min. PnL (≥)<input type="text" inputmode="decimal" name="pnlMin" placeholder="No minimum" autocomplete="off"></label>
+                            <label>Max. PnL (≤)<input type="text" inputmode="decimal" name="pnlMax" placeholder="No maximum" autocomplete="off"></label>
+                            <label>Min. return % (≥)<input type="text" inputmode="decimal" name="percentMin" placeholder="No minimum" autocomplete="off"></label>
+                            <label>Max. return % (≤)<input type="text" inputmode="decimal" name="percentMax" placeholder="No maximum" autocomplete="off"></label>
+                            <div class="trade-advanced-filter-actions">
+                                <button type="button" id="trade-filters-reset">Reset</button>
+                                <button type="submit">Apply filters</button>
+                            </div>
+                        </form>
+
+                        <div class="filter-buttons">
+                            <button type="button" data-filter="all">All Trades</button>
+                            <button type="button" data-filter="winners">Winners</button>
+                            <button type="button" data-filter="losers">Losers</button>
+                            <button type="button" data-filter="long">Long</button>
+                            <button type="button" data-filter="short">Short</button>
+                        </div>
+
+                        <div class="trades-table-scroll">
+                        <table class="trades-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Pair</th>
+                                    <th>Type</th>
+                                    <th>Entry</th>
+                                    <th>Exit</th>
+                                    <th>PnL</th>
+                                    <th>Strategy</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="trades-table-body">
+                                <!-- Сюда JS динамически отрисует сделки -->
+                            </tbody>
+                        </table>
+                        </div>
+
+                        <!-- Блок пагинации (опционально) -->
+                        <div class="pagination-container" style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
+                            <button onclick="prevPage()" class="page-btn">Previous</button>
+                            <span id="page-info" style="color: #9ca3af; font-size: 14px;">Page 1 из 1</span>
+                            <button onclick="nextPage()" class="page-btn">Next</button>
+                        </div>
+                </div>
+            </div>
+
+        </section>
+        </div>
+    <div id="pro-feature-overlay" class="pro-modal-backdrop" hidden>
+        <div class="pro-modal-card" role="dialog" aria-modal="true">
+            <button type="button" class="pro-modal-close" data-overlay-close>&times;</button>
+            <div class="lock-icon-badge"><i class="fi fi-rr-lock"></i></div>
+            <h3 data-overlay-title>Choose your plan</h3>
+            <p data-overlay-desc>Unlock this feature with Pro, or keep using the Free plan.</p>
+            <div class="pro-plan-options">
+                <button type="button" class="pro-plan-card" data-choose-plan="free"><span class="pro-plan-name" data-plan-name="free">Free</span><strong>$0</strong><span class="pro-plan-period" data-plan-period="free">forever</span><span class="pro-plan-action" data-plan-action="free">Continue with Free</span></button>
+                <button type="button" class="pro-plan-card pro-plan-card-featured" data-choose-plan="monthly"><span class="pro-plan-name" data-plan-name="monthly">Pro · Monthly</span><strong>$9.99</strong><span class="pro-plan-period" data-plan-period="monthly">per month</span><span class="pro-plan-action" data-plan-action="monthly">Choose monthly</span></button>
+                <button type="button" class="pro-plan-card" data-choose-plan="yearly"><span class="pro-plan-name" data-plan-name="yearly">Pro · Yearly</span><strong>$89.99</strong><span class="pro-plan-period" data-plan-period="yearly">per year</span><span class="pro-plan-action" data-plan-action="yearly">Choose yearly</span></button>
+            </div>
+            <p class="pro-billing-note" data-billing-note>Demo plan switch only. Payment processing is not connected yet.</p>
+            <div class="pro-modal-actions"><button type="button" class="pro-modal-secondary" data-overlay-close>Close</button></div>
+        </div>
+    </div>
+    <div id="strategy-manager-overlay" class="strategy-manager-overlay" hidden>
+        <section class="strategy-manager-card" role="dialog" aria-modal="true" aria-labelledby="strategy-manager-title">
+            <button type="button" class="strategy-manager-close" data-close-strategy-manager aria-label="Close">&times;</button>
+            <p class="strategy-manager-eyebrow">PRO STRATEGY LIBRARY</p>
+            <h2 id="strategy-manager-title">Add strategy</h2>
+            <p class="strategy-manager-description">Choose a setup and optionally attach a TradingView screenshot.</p>
+            <div class="strategy-preset-list" role="group" aria-label="Strategy templates">
+                <button type="button" class="strategy-preset-chip is-selected" data-strategy-preset="SMC">SMC</button>
+                <button type="button" class="strategy-preset-chip" data-strategy-preset="FVG">FVG</button>
+                <button type="button" class="strategy-preset-chip" data-strategy-preset="Breakout">Breakout</button>
+                <button type="button" class="strategy-preset-chip" data-strategy-preset="Retest">Retest</button>
+                <button type="button" class="strategy-preset-chip" data-strategy-preset="Liquidity Sweep">Liquidity Sweep</button>
+                <button type="button" class="strategy-preset-chip" data-strategy-preset="Trend Reversal">Trend Reversal</button>
+                <button type="button" class="strategy-preset-chip" data-strategy-preset="Support &amp; Resistance">Support &amp; Resistance</button>
+            </div>
+            <label class="strategy-image-picker" for="strategy-chart-image">
+                <input id="strategy-chart-image" type="file" accept="image/*" hidden>
+                <span class="strategy-image-picker-icon">+</span>
+                <span><strong>Add TradingView image</strong><small>Optional · saved on this device</small></span>
+            </label>
+            <div class="strategy-image-preview" id="strategy-image-preview" hidden>
+                <button type="button" class="strategy-image-remove" id="strategy-image-remove" aria-label="Remove image" title="Remove image" hidden>&times;</button>
+            </div>
+            <p class="strategy-manager-status" id="strategy-manager-status" aria-live="polite"></p>
+            <div class="strategy-manager-actions">
+                <button type="button" class="strategy-cancel-button" data-close-strategy-manager>Cancel</button>
+                <button type="button" class="strategy-save-button" id="save-strategy-button">Save strategy</button>
+            </div>
+        </section>
+    </div>
+    <script src="../js/index.js?v=accounts-20261206-3"></script>
+</body>
+</html>
