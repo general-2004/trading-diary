@@ -261,7 +261,7 @@ const DATE_RANGE_OPTIONS = [
 ];
 
 function apiTradeKey(trade) {
-    const fallback = `${trade.exchange || ''}|${trade.pair || ''}|${trade.date || ''}|${trade.direction || ''}|${trade.entry_price || ''}|${trade.exit_price || ''}|${trade.pnl || 0}`;
+    const fallback = `${trade.exchange || ''}|${trade.pair || ''}|${trade.date || ''}|${trade.direction || ''}|${trade.pnl || 0}`;
     return trade.external_id || trade.id || trade.trade_id || fallback;
 }
 
@@ -1591,11 +1591,14 @@ function assignStrategyToTrade(tradeKey, strategy, image) {
 
     const apiTrades = Array.isArray(window.apiExchangeTrades) ? window.apiExchangeTrades : [];
     const apiIndex = apiTrades.findIndex((trade) => String(apiTradeKey(trade)) === tradeKey);
-    if (window.hasActiveApiTrades && apiIndex >= 0 && typeof window.replaceWithApiTrades === 'function') {
-        const updated = apiTrades.map((trade, index) => index === apiIndex
-            ? { ...trade, ...overrides[tradeKey] }
-            : trade);
-        window.replaceWithApiTrades(updated);
+    if (window.hasActiveApiTrades && apiIndex >= 0) {
+        const updated = [...apiTrades];
+        updated[apiIndex] = { ...updated[apiIndex], ...overrides[tradeKey] };
+        window.apiExchangeTrades = updated;
+        try { localStorage.setItem('tradelog_api_exchange_trades_v1', JSON.stringify(updated)); } catch {}
+        saveActiveTradeSource('api');
+        if (typeof window.renderApiTradesForRange === 'function') window.renderApiTradesForRange();
+        else if (typeof window.renderApiTradesTable === 'function') window.renderApiTradesTable();
         return;
     }
 
@@ -1617,10 +1620,14 @@ function clearStrategyFromTrade(tradeKey) {
 
     const apiTrades = Array.isArray(window.apiExchangeTrades) ? window.apiExchangeTrades : [];
     const apiIndex = apiTrades.findIndex((trade) => String(apiTradeKey(trade)) === tradeKey);
-    if (window.hasActiveApiTrades && apiIndex >= 0 && typeof window.replaceWithApiTrades === 'function') {
-        window.replaceWithApiTrades(apiTrades.map((trade, index) => index === apiIndex
-            ? { ...trade, strategy: '', strategy_id: '', strategy_image: '', strategy_cleared: true }
-            : trade));
+    if (window.hasActiveApiTrades && apiIndex >= 0) {
+        const updated = [...apiTrades];
+        updated[apiIndex] = { ...updated[apiIndex], ...overrides[tradeKey] };
+        window.apiExchangeTrades = updated;
+        try { localStorage.setItem('tradelog_api_exchange_trades_v1', JSON.stringify(updated)); } catch {}
+        saveActiveTradeSource('api');
+        if (typeof window.renderApiTradesForRange === 'function') window.renderApiTradesForRange();
+        else if (typeof window.renderApiTradesTable === 'function') window.renderApiTradesTable();
         return;
     }
 
@@ -1854,10 +1861,14 @@ function initStrategyManager() {
         setStatus('Image removed. Save to apply the change.');
     });
 
-    saveButton?.addEventListener('click', () => {
+    saveButton?.addEventListener('click', (event) => {
+        if (saveButton.disabled) return;
+        event.stopImmediatePropagation();
+        saveButton.disabled = true;
         if (!selectedPreset) {
             if (!targetTradeKey) {
                 setStatus('Select a strategy first.', true);
+                saveButton.disabled = false;
                 return;
             }
             clearStrategyFromTrade(targetTradeKey);
@@ -1877,6 +1888,7 @@ function initStrategyManager() {
             localStorage.setItem(STRATEGY_LIBRARY_KEY, JSON.stringify(library));
         } catch {
             setStatus('Could not save this strategy. Remove a large image and try again.', true);
+            saveButton.disabled = false;
             return;
         }
         assignStrategyToTrade(targetTradeKey, strategy, imageTouched ? selectedImage : undefined);
