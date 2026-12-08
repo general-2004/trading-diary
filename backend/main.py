@@ -325,6 +325,7 @@ from exchange_sync import CurrentPosition, NormalizedTrade, SyncRequest, fetch_e
 BALANCE_SAMPLE_INTERVAL_SECONDS = 5 * 60
 POSITION_SAMPLE_INTERVAL_SECONDS = 20
 BALANCE_WATCHES = {}
+POSITION_WATCHES = {}
 POSITION_SNAPSHOTS = {}
 _balance_sampler_task = None
 _position_sampler_task = None
@@ -359,7 +360,7 @@ async def _sample_connected_balances():
 async def _sample_connected_positions():
     while True:
         await asyncio.sleep(POSITION_SAMPLE_INTERVAL_SECONDS)
-        for owner_key, payload in list(BALANCE_WATCHES.items()):
+        for owner_key, payload in list(POSITION_WATCHES.items()):
             try:
                 positions = await fetch_open_positions(payload)
                 POSITION_SNAPSHOTS[owner_key] = [position.dict() for position in positions]
@@ -393,16 +394,16 @@ async def sync_exchange(payload: SyncRequest, user: User = Depends(get_pro_user)
     return await sync_trades_from_exchange(payload)
 
 @app.post("/api/exchanges/positions", response_model=List[CurrentPosition])
-async def exchange_positions(payload: SyncRequest, user: User = Depends(get_pro_user)):
+async def exchange_positions(payload: SyncRequest, user: User = Depends(get_current_user)):
     exchange = payload.exchange.lower().strip()
     positions = await fetch_open_positions(payload)
     owner_key = (user.id, exchange)
     POSITION_SNAPSHOTS[owner_key] = [position.dict() for position in positions]
-    BALANCE_WATCHES[owner_key] = payload
+    POSITION_WATCHES[owner_key] = payload
     return positions
 
 @app.get("/api/exchanges/current-positions", response_model=List[CurrentPosition])
-def get_current_positions(exchange: str = Query(...), user: User = Depends(get_pro_user)):
+def get_current_positions(exchange: str = Query(...), user: User = Depends(get_current_user)):
     key = (user.id, exchange.lower().strip())
     if key not in POSITION_SNAPSHOTS:
         raise HTTPException(status_code=404, detail="No current-position snapshot is available")

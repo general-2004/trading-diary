@@ -261,12 +261,8 @@ const DATE_RANGE_OPTIONS = [
 ];
 
 function apiTradeKey(trade) {
-    const fallback = `${trade.exchange || ''}|${trade.pair || ''}|${trade.date || ''}|${trade.direction || ''}|${trade.pnl || 0}`;
+    const fallback = `${trade.exchange || ''}|${trade.pair || ''}|${trade.date || ''}|${trade.direction || ''}|${trade.entry_price || ''}|${trade.exit_price || ''}|${trade.pnl || 0}`;
     return trade.external_id || trade.id || trade.trade_id || fallback;
-}
-
-function apiTradeFallbackKey(trade) {
-    return `${trade.exchange || ''}|${trade.pair || ''}|${trade.date || ''}|${trade.direction || ''}|${trade.pnl || 0}`;
 }
 
 function getDefaultDateRange() {
@@ -402,6 +398,12 @@ function closeModal() {
         setSyncStatus('Enter both API Key and API Secret.', true);
         return;
     }
+    if (!PRO_STATE.isPro && selectedExchange === 'okx') {
+        setSyncStatus(getUserPrefs().language === 'ru'
+            ? 'Синхронизация OKX доступна в Pro. Для открытых позиций выбери Binance или Bybit.'
+            : 'OKX API sync is available on Pro. Choose Binance or Bybit for open positions.', true);
+        return;
+    }
 
     const originalText = submitBtn ? submitBtn.textContent : 'Test connection →';
     if (submitBtn) {
@@ -446,28 +448,30 @@ function closeModal() {
                 api_secret: apiSecret,
                 days: selectedExchange === 'binance' ? Math.min(syncDays, 90) : syncDays
             };
-            const res = await fetch(`${API_BASE_URL}/api/exchanges/sync`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(syncPayload)
-            });
+            if (PRO_STATE.isPro) {
+                const res = await fetch(`${API_BASE_URL}/api/exchanges/sync`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(syncPayload)
+                });
 
-            const rawText = await res.text();
-            let data = null;
-            try {
-                data = rawText ? JSON.parse(rawText) : null;
-            } catch {
-                throw new Error(`Invalid server response (${res.status}): ${rawText || 'empty body'}`);
-            }
-
-            if (!res.ok) {
-                if (res.status === 403 && typeof window.openProModal === 'function') {
-                    window.closeModal();
-                    window.openProModal();
+                const rawText = await res.text();
+                let data = null;
+                try {
+                    data = rawText ? JSON.parse(rawText) : null;
+                } catch {
+                    throw new Error(`Invalid server response (${res.status}): ${rawText || 'empty body'}`);
                 }
-                throw new Error((data && data.detail) || `Sync failed (${res.status})`);
+
+                if (!res.ok) {
+                    if (res.status === 403 && typeof window.openProModal === 'function') {
+                        window.closeModal();
+                        window.openProModal();
+                    }
+                    throw new Error((data && data.detail) || `Sync failed (${res.status})`);
+                }
+                trades = Array.isArray(data) ? data : [];
             }
-            trades = Array.isArray(data) ? data : [];
             try {
                 const positionsResponse = await fetch(`${API_BASE_URL}/api/exchanges/positions`, {
                     method: 'POST',
@@ -507,24 +511,27 @@ function closeModal() {
 
         if (USE_MOCK_SYNC) window.setCurrentPositions(currentPositions, selectedExchange);
 
-        if (typeof window.replaceWithApiTrades === 'function') {
+        if ((PRO_STATE.isPro || USE_MOCK_SYNC) && typeof window.replaceWithApiTrades === 'function') {
             window.replaceWithApiTrades(trades, selectedExchange);
         }
 
         const russian = getUserPrefs().language === 'ru';
+        const syncSummary = PRO_STATE.isPro
+            ? (russian ? `Импортировано сделок: ${trades.length}. Загружено открытых позиций: ${currentPositions.length}.` : `${trades.length} trades imported; ${currentPositions.length} open positions loaded.`)
+            : (russian ? `Загружено открытых позиций: ${currentPositions.length}. История закрытых сделок через API доступна в Pro.` : `${currentPositions.length} open positions loaded. Closed trade history sync via API is available on Pro.`);
         const balanceStatus = !PRO_STATE.isPro ? '' : balanceSnapshotSaved
             ? (russian ? ' Баланс аккаунта сохранён.' : ' Account balance snapshot saved.')
             : (russian
                 ? ` Баланс аккаунта не записан${balanceSnapshotError ? `: ${balanceSnapshotError}` : '.'}`
                 : ` Account balance was not recorded${balanceSnapshotError ? `: ${balanceSnapshotError}` : '.'}`);
         setSyncStatus(russian
-            ? `Синхронизация завершена. Импортировано сделок: ${trades.length}. Закройте окно, когда будете готовы.`
-            : `Sync complete. ${trades.length} trades imported; ${positionsRefreshed ? `${currentPositions.length} open positions loaded.` : 'open positions could not be refreshed.'}${balanceStatus} Close this window when you are ready.`);
+            ? `Синхронизация завершена. ${syncSummary}${positionsRefreshed ? '' : ' Открытые позиции не удалось обновить.'} Закройте окно, когда будете готовы.`
+            : `Sync complete. ${syncSummary}${positionsRefreshed ? '' : ' Open positions could not be refreshed.'}${balanceStatus} Close this window when you are ready.`);
         showImportSuccess(
             russian ? 'Синхронизация завершена' : 'API sync complete',
             russian
-                ? `Импортировано сделок: ${trades.length}. Данные API выбраны для журнала; сделки из CSV сохранены отдельно.${balanceStatus}`
-                : `${trades.length} trades imported. API data is active in the journal; CSV trades remain saved separately.${balanceStatus}`
+                ? `${syncSummary}${PRO_STATE.isPro ? ' Данные API выбраны для журнала; сделки из CSV сохранены отдельно.' : ''}${balanceStatus}`
+                : `${syncSummary}${PRO_STATE.isPro ? ' API data is active in the journal; CSV trades remain saved separately.' : ''}${balanceStatus}`
         );
     } catch (err) {
         setSyncStatus(err.message || 'Connection error', true);
@@ -592,7 +599,7 @@ const PRO_MODALS = {
     },
     'join-with-api': {
         title: 'Automatic API Sync (Pro)',
-        desc: 'Connect your exchange via API for automatic deal sync on Pro. Free plan supports CSV import.'
+        desc: 'Open positions are available on every plan. Importing closed trade history via API is a Pro feature; Free accounts can use CSV import.'
     },
     'all-time': {
         title: 'Calendar day-by-day view (Pro)',
@@ -632,8 +639,8 @@ function applyProLocks() {
 
         if (isApiCard) {
             const apiBadge = card.querySelector('[data-api-lock-badge]');
-            card.classList.toggle('is-pro-locked', !PRO_STATE.isPro);
-            if (apiBadge) apiBadge.hidden = PRO_STATE.isPro;
+            card.classList.remove('is-pro-locked');
+            if (apiBadge) apiBadge.hidden = true;
             return;
         }
 
@@ -1005,6 +1012,8 @@ const SETTINGS_TRANSLATIONS = {
         'Detailed cumulative trade PnL analytics are available on the Pro plan.': 'Подробная аналитика накопительного PnL доступна в Pro.',
         'Drawdown, average move per trade and risk discipline score are available on the Pro plan.': 'Просадка, среднее движение сделки и оценка дисциплины доступны в Pro.',
         'Connect your exchange via API for automatic deal sync on Pro. Free plan supports CSV import.': 'Синхронизация сделок через API доступна в Pro. Бесплатный тариф поддерживает импорт CSV.',
+        'Open positions are available on every plan. Importing closed trade history via API is a Pro feature; Free accounts can use CSV import.': 'Открытые позиции доступны на любом тарифе. Импорт закрытых сделок через API доступен в Pro; на бесплатном тарифе можно загрузить CSV.',
+        'Sync open positions from Binance or Bybit': 'Синхронизация открытых позиций с Binance или Bybit',
         'Calendar day-by-day view (Pro)': 'Просмотр календаря по дням (Pro)',
         'Choose a specific trading day and review its activity with the Pro plan.': 'Выбирайте конкретный торговый день и просматривайте сделки за него с Pro.',
         'Track your real account equity history across syncs, including changes in total exchange balance.': 'Отслеживайте реальную историю баланса биржи и изменения капитала между синхронизациями.',
@@ -1713,6 +1722,8 @@ function showStrategyOverview(strategyName, tradeKey) {
 function initStrategyManager() {
     const overlay = document.getElementById('strategy-manager-overlay');
     if (!overlay) return;
+    if (overlay.dataset.initialized === 'true') return;
+    overlay.dataset.initialized = 'true';
     let selectedPreset = 'SMC';
     let selectedImage = '';
     let imageTouched = false;
@@ -4252,28 +4263,28 @@ document.addEventListener('click', (event) => {
     }
 
     window.replaceWithApiTrades = (rawTrades) => {
-        const incoming = applyTradeStrategyOverrides(
-            migrateLegacyBybitTradeDirections(Array.isArray(rawTrades) ? rawTrades : [])
-        );
+        const incoming = migrateLegacyBybitTradeDirections(Array.isArray(rawTrades) ? rawTrades : []);
         const previous = migrateLegacyBybitTradeDirections(Array.isArray(window.apiExchangeTrades) ? window.apiExchangeTrades : []);
         const keyFor = apiTradeKey;
-        const byId = new Map(previous.map((trade) => [keyFor(trade), trade]));
+        const overrides = readTradeStrategyOverrides();
+        const byId = new Map(previous.map((trade) => [String(keyFor(trade)), trade]));
         incoming.forEach((trade) => {
-            const key = keyFor(trade);
-            const fallbackKey = apiTradeFallbackKey(trade);
-            const prior = byId.get(key) || byId.get(fallbackKey);
-            const hasClearMarker = Object.prototype.hasOwnProperty.call(trade, 'strategy_cleared');
-            const strategyCleared = hasClearMarker ? trade.strategy_cleared === true : prior?.strategy_cleared === true;
-            const withStrategy = strategyCleared
-                ? { ...trade, strategy: '', strategy_id: '', strategy_image: '', strategy_cleared: true }
-                : trade.strategy
-                ? { ...trade, strategy_image: trade.strategy_image ?? prior?.strategy_image }
-                : prior?.strategy
-                    ? { ...trade, strategy: prior.strategy, strategy_id: prior.strategy_id, strategy_image: trade.strategy_image ?? prior.strategy_image, strategy_cleared: prior.strategy_cleared === true }
-                    : trade.strategy_image == null && prior?.strategy_image
-                        ? { ...trade, strategy_image: prior.strategy_image }
-                        : trade;
-            if (fallbackKey !== key) byId.delete(fallbackKey);
+            const key = String(keyFor(trade));
+            const prior = byId.get(key);
+            const override = overrides[key];
+            const source = override ? { ...trade, ...override } : trade;
+            const isCleared = Object.prototype.hasOwnProperty.call(source, 'strategy_cleared')
+                ? source.strategy_cleared === true
+                : prior?.strategy_cleared === true;
+            const withStrategy = isCleared
+                ? { ...source, strategy: '', strategy_id: '', strategy_image: '', strategy_cleared: true }
+                : source.strategy
+                    ? { ...source, strategy_image: source.strategy_image ?? prior?.strategy_image }
+                    : prior?.strategy
+                        ? { ...source, strategy: prior.strategy, strategy_id: prior.strategy_id, strategy_image: source.strategy_image ?? prior.strategy_image, strategy_cleared: prior.strategy_cleared === true }
+                        : source.strategy_image == null && prior?.strategy_image
+                            ? { ...source, strategy_image: prior.strategy_image }
+                            : source;
             byId.set(key, withStrategy);
         });
         const list = Array.from(byId.values());
