@@ -139,7 +139,7 @@
     }
 
     function acceptUser(user) {
-        if (window.currentUser?.id === user.id && document.querySelector('.sidebar-signout')) return;
+        if (window.currentUser?.id === user.id && document.querySelector('script[data-tradelog-app]')) return;
         scopeStorage(user);
         const root = document.getElementById('auth-root');
         if (root) root.remove();
@@ -148,14 +148,6 @@
         const profile = document.querySelector('.navigation > .user');
         const oldToggle = profile?.querySelector(':scope > a');
         oldToggle?.remove();
-        const userData = profile?.querySelector('.user-data');
-        if (userData) {
-            const email = document.createElement('span');
-            email.className = 'sidebar-account-email';
-            email.textContent = user.email;
-            const signout = createSignoutButton('sidebar-signout');
-            userData.append(email, signout);
-        }
         const settingsUserData = document.querySelector('#user-settings .user-data');
         if (settingsUserData) {
             const email = document.getElementById('settings-account-email');
@@ -168,6 +160,7 @@
             }
         }
         const script = document.createElement('script');
+        script.dataset.tradelogApp = 'true';
         script.src = appScript;
         script.defer = false;
         script.addEventListener('load', () => {
@@ -179,15 +172,6 @@
 
     function logout() {
         nativeFetch(`${apiBase}/api/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {}).finally(() => window.location.reload());
-    }
-
-    function createSignoutButton(className) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = className;
-        button.textContent = text[locale()].logout;
-        button.addEventListener('click', logout);
-        return button;
     }
 
     window.fetch = async (input, init = {}) => {
