@@ -4252,7 +4252,9 @@ document.addEventListener('click', (event) => {
     }
 
     window.replaceWithApiTrades = (rawTrades) => {
-        const incoming = migrateLegacyBybitTradeDirections(Array.isArray(rawTrades) ? rawTrades : []);
+        const incoming = applyTradeStrategyOverrides(
+            migrateLegacyBybitTradeDirections(Array.isArray(rawTrades) ? rawTrades : [])
+        );
         const previous = migrateLegacyBybitTradeDirections(Array.isArray(window.apiExchangeTrades) ? window.apiExchangeTrades : []);
         const keyFor = apiTradeKey;
         const byId = new Map(previous.map((trade) => [keyFor(trade), trade]));
