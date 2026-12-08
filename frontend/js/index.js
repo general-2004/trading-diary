@@ -148,6 +148,13 @@
         const profile = document.querySelector('.navigation > .user');
         const oldToggle = profile?.querySelector(':scope > a');
         oldToggle?.remove();
+        const sidebarUserData = profile?.querySelector('.user-data');
+        if (sidebarUserData) {
+            const sidebarEmail = document.createElement('span');
+            sidebarEmail.className = 'sidebar-account-email';
+            sidebarEmail.textContent = user.email;
+            sidebarUserData.append(sidebarEmail, createSignoutButton('sidebar-signout'));
+        }
         const settingsUserData = document.querySelector('#user-settings .user-data');
         if (settingsUserData) {
             const email = document.getElementById('settings-account-email');
@@ -172,6 +179,15 @@
 
     function logout() {
         nativeFetch(`${apiBase}/api/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {}).finally(() => window.location.reload());
+    }
+
+    function createSignoutButton(className) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = className;
+        button.textContent = text[locale()].logout;
+        button.addEventListener('click', logout);
+        return button;
     }
 
     window.fetch = async (input, init = {}) => {
