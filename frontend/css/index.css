@@ -4686,3 +4686,117 @@ html, body, .dashboard-container, .main { background: #0B0E11; }
     .middle-data > .strategy { padding: 16px; }
     .setup-row { grid-template-columns: minmax(0, 1.4fr) minmax(56px, 1fr) 36px; }
 }
+
+/* Final mobile layout overrides: keep every page inside the viewport while
+   preserving horizontal scrolling only for wide data tables. */
+@media (max-width: 600px) {
+    html, body { width: 100%; min-width: 0; overflow-x: hidden; }
+    .dashboard-container { display: flex; width: 100%; min-width: 0; flex-direction: column; }
+    .navigation { position: sticky; top: 0; z-index: 100; display: block; box-sizing: border-box; width: 100%; min-width: 0; height: auto; padding: 9px 12px 8px; overflow: hidden; }
+    .navigation .logo { display: flex; width: 100%; height: 36px; min-height: 36px; align-items: center; margin: 0 0 7px; padding: 0; }
+    .navigation .logo .brand-link { display: inline-flex; width: auto; height: auto; flex: 0 0 auto; align-items: center; }
+    .navigation .brand-mark { width: 28px; height: 28px; flex-basis: 28px; }
+    .navigation .brand-name { font-size: 19px; }
+    .navigation nav { display: flex; width: 100%; min-width: 0; flex-direction: row; gap: 5px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .navigation nav::-webkit-scrollbar { display: none; }
+    .navigation nav label, .navigation .auto-sync-trades, .navigation > hr { display: none; }
+    .navigation nav a { display: inline-flex; min-height: 38px; flex: 0 0 auto; align-items: center; gap: 6px; padding: 0 9px; font-size: 11px; white-space: nowrap; }
+    .navigation nav a:hover, .navigation nav a.is-active, .navigation nav a.is-active:hover { padding: 0 9px !important; }
+    .navigation nav a i { width: auto; font-size: 13px; }
+    .navigation > .user { position: absolute; top: 10px; right: 12px; display: flex; width: auto; margin: 0; padding: 0; }
+    .navigation > .user > .user-initials, .navigation > .user > .user-data { display: none; }
+    .navigation > .user > a { display: grid; width: 30px; height: 30px; place-items: center; }
+
+    .main { box-sizing: border-box; width: 100%; min-width: 0; min-height: 0; height: auto; padding: 18px 12px 28px; overflow: visible; }
+    .main > header { display: flex; align-items: stretch; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+    .header { min-width: 0; }
+    .header h1 { font-size: clamp(22px, 7vw, 28px); line-height: 1.15; overflow-wrap: anywhere; }
+    .header p { margin: 6px 0 0; font-size: 12px; line-height: 1.45; }
+    .header-right { display: flex; width: 100%; min-width: 0; flex-wrap: wrap; justify-content: flex-start; gap: 7px; }
+    .header-right button, .header-right a { box-sizing: border-box; min-height: 40px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
+    .header-right .notification-button { width: 40px; flex: 0 0 40px; }
+
+    .blocks, .data, .middle-data, .analitics-block-div, .settings-blocks,
+    .profile-preferences, .import-layout, .grid-blocks { width: 100%; min-width: 0; }
+    .data { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .data-block { box-sizing: border-box; min-width: 0; min-height: 122px; padding: 12px 10px; }
+    .top-data { gap: 5px; }
+    .top-data p { font-size: 11px; }
+    .top-data i { width: 30px; height: 30px; flex: 0 0 30px; font-size: 13px; }
+    .data-block h2 { font-size: clamp(19px, 6vw, 24px); }
+    .data-block .bottom-data { flex-wrap: wrap; gap: 3px 6px; }
+    .data-block .bottom-data span, .data-block .bottom-data p { font-size: 10px; }
+    .middle-data { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+    .chart, .strategy, .strategy-card, .analitics-block-wide, .analitics-block,
+    .profile, .preferences, .integrations, .trading-filtration { box-sizing: border-box; width: 100%; min-width: 0; }
+    .chart { min-height: 300px; padding: 15px 11px 10px; }
+    .chart-header { min-width: 0; flex-wrap: wrap; gap: 10px; }
+    .chart-header-data { min-width: 0; flex-wrap: wrap; gap: 6px; }
+    .chart-header-data h2, .strategy-title { font-size: 16px; }
+    .chart-tabs { max-width: 100%; }
+    .chart-tabs button, .chart-tabs button.is-active, .chart-tabs button:not(.is-active) { min-width: 0; padding: 6px 8px !important; font-size: 11px; }
+    .pnl-chart-box { width: 100%; height: 220px; min-width: 0; }
+    .strategy-card { min-height: 300px; padding: 16px 13px; }
+    .setup-list { gap: 13px; }
+    .setup-row { grid-template-columns: minmax(0, 1.2fr) minmax(52px, .7fr) minmax(60px, 1fr) 34px; gap: 6px; }
+    .setup-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .setup-trades, .setup-wr { white-space: nowrap; }
+    .best-setup-banner { gap: 6px; padding: 9px; }
+    .best-setup-left, .best-setup-meta { font-size: 10px; }
+
+    .recent-trades { box-sizing: border-box; width: 100%; min-width: 0; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
+    .trades-header { display: flex; align-items: center; gap: 8px; padding: 13px 12px; }
+    .trades-text { min-width: 0; }
+    .trades-header-button { flex: 0 0 auto; }
+    .recent-trades > table { width: 100%; min-width: 760px; }
+    .recent-trades-scroll, .trades-table-scroll { width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+    .trading-filtration { padding: 0; }
+    .trading-filtration-header { align-items: stretch; flex-direction: column; gap: 9px; padding: 12px; }
+    .icon-button, .icon-button input { box-sizing: border-box; width: 100%; min-width: 0; }
+    .filtration-header-buttons { display: flex; justify-content: flex-end; gap: 7px; }
+    .filtration-header-buttons .icon-button { width: auto; }
+    .filter-buttons { display: flex; gap: 6px; padding: 0 12px 12px; overflow-x: auto; scrollbar-width: none; }
+    .filter-buttons::-webkit-scrollbar { display: none; }
+    .filter-buttons button { flex: 0 0 auto; min-height: 36px; padding: 0 10px; font-size: 11px; }
+    .trade-advanced-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 0 12px 12px; padding: 11px; }
+    .trade-advanced-filters input, .trade-advanced-filters select { box-sizing: border-box; width: 100%; min-width: 0; }
+    .trade-stats-container { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0; }
+    .stat-block { min-width: 0; min-height: 78px; padding: 11px; }
+    .stat-block h2 { font-size: 20px; }
+    .current-trades-panel { box-sizing: border-box; width: 100%; min-width: 0; padding: 14px 11px; }
+    .current-trades-panel-header { flex-wrap: wrap; gap: 8px; }
+    .current-position-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .position-levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pagination-container { gap: 8px; }
+    .pagination-container button { flex: 0 0 auto; }
+    #page-info { text-align: center; }
+
+    .analitics-block-div { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .analitics-block-wide, .analitics-block { min-height: 0; padding: 16px 12px; }
+    .analitics-block .win-loss-body { min-height: 220px; }
+    .analitics-block #win-loss-donut { --size: 150px; }
+    .top-pairs-list { min-width: 0; }
+    .profile-preferences, .import-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .profile, .preferences, .integrations { padding: 14px 12px; }
+    .preferences-settings .preference-row { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+    .preference-value { text-align: right; }
+    .import-layout .block, .import-sidebar-card { min-width: 0; }
+    .import-sidebar-card { padding: 15px 12px; }
+    .form-overlay, .api-overlay, .pro-modal-backdrop, .overlay-success,
+    .overlay-non-success, .strategy-manager-overlay, .strategy-overview-overlay,
+    .notification-confirm-overlay { box-sizing: border-box; padding: 12px; }
+    .user-form, .api-modal, .pro-modal-card, .strategy-manager-card,
+    .notification-confirm-card { box-sizing: border-box; width: 100%; max-width: 100%; max-height: calc(100dvh - 24px); overflow-y: auto; }
+    .header-popover { position: fixed; top: 58px; right: 10px; left: auto; box-sizing: border-box; width: min(390px, calc(100vw - 20px)); max-width: calc(100vw - 20px); max-height: calc(100dvh - 72px); overflow-y: auto; }
+}
+
+@media (max-width: 380px) {
+    .main { padding-right: 9px; padding-left: 9px; }
+    .navigation { padding-right: 9px; padding-left: 9px; }
+    .navigation nav a { gap: 5px; padding-right: 7px; padding-left: 7px; font-size: 10px; }
+    .navigation nav a:hover, .navigation nav a.is-active, .navigation nav a.is-active:hover { padding-right: 7px !important; padding-left: 7px !important; }
+    .data { gap: 6px; }
+    .data-block { padding: 10px 8px; }
+    .setup-row { grid-template-columns: minmax(0, 1fr) minmax(48px, .65fr) minmax(48px, .9fr) 31px; gap: 4px; }
+    .trade-advanced-filters { grid-template-columns: minmax(0, 1fr); }
+}

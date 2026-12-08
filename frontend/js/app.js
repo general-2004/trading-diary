@@ -639,10 +639,12 @@ function applyProLocks() {
 
         const lockBox = card.querySelector('.pro-lock-placeholder');
         const placeholder = card.querySelector('.block-placeholder-content');
+        const balanceEmptyState = card.querySelector('.balance-chart-empty');
         if (placeholder) placeholder.classList.add('is-hidden');
 
         if (!PRO_STATE.isPro) {
             card.classList.add('is-pro-locked');
+            if (balanceEmptyState) balanceEmptyState.hidden = true;
             if (lockBox) {
                 lockBox.hidden = false;
                 lockBox.innerHTML = `
@@ -1757,10 +1759,6 @@ function initStrategyManager() {
         closeAfterSaveTimer = setTimeout(close, 650);
     };
     const open = (tradeKey = '', edit = false) => {
-        if (!PRO_STATE.isPro) {
-            openProModal('join-with-api');
-            return;
-        }
         targetTradeKey = tradeKey;
         const targetTrade = (window.apiExchangeTrades || []).find((trade) => String(apiTradeKey(trade)) === tradeKey)
             || allTradesCache.find((trade) => String(apiTradeKey(trade)) === tradeKey);
@@ -1846,7 +1844,6 @@ function initStrategyManager() {
     });
 
     saveButton?.addEventListener('click', () => {
-        if (!PRO_STATE.isPro) return;
         if (!selectedPreset) {
             if (!targetTradeKey) {
                 setStatus('Select a strategy first.', true);
@@ -3389,6 +3386,10 @@ async function loadAccountBalanceHistory({ canvasId, emptyId, badgeId, showProMo
     }
 
     const emptyState = document.getElementById(emptyId);
+    if (!PRO_STATE.isPro) {
+        if (emptyState) emptyState.hidden = true;
+        return;
+    }
     const badge = document.getElementById(badgeId);
     let exchange = '';
     try {

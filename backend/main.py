@@ -160,6 +160,27 @@ def _paypal_config():
         raise HTTPException(status_code=503, detail="PayPal billing is not configured")
     return base, client_id, secret
 
+def _paypal_plan_name(plan_id: str | None) -> str | None:
+    if plan_id and plan_id == os.getenv("PAYPAL_MONTHLY_PLAN_ID"):
+        return "monthly"
+    if plan_id and plan_id == os.getenv("PAYPAL_YEARLY_PLAN_ID"):
+        return "yearly"
+    return None
+
+def _paypal_datetime(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc).replace(tzinfo=None)
+    except (TypeError, ValueError):
+        return None
+
+def _subscription_expiry(billing_info: dict, plan: str) -> datetime:
+    next_billing = _paypal_datetime(billing_info.get("next_billing_time"))
+    if next_billing:
+        return next_billing
+    return datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=365 if plan == "yearly" else 30)
+
 async def _paypal_access_token(client: httpx.AsyncClient, base: str, client_id: str, secret: str) -> str:
     response = await client.post(f"{base}/v1/oauth2/token", data={"grant_type": "client_credentials"}, auth=(client_id, secret))
     if response.is_error:
@@ -256,18 +277,27 @@ async def paypal_webhook(request: Request, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.paypal_subscription_id == subscription_id).first() if subscription_id else None
     if user:
         if event_type == "BILLING.SUBSCRIPTION.ACTIVATED":
-            monthly_id = os.getenv("PAYPAL_MONTHLY_PLAN_ID")
-            yearly_id = os.getenv("PAYPAL_YEARLY_PLAN_ID")
-            plan_id = resource.get("plan_id")
-            user.plan = "yearly" if plan_id == yearly_id else "monthly" if plan_id == monthly_id else "free"
+            user.plan = _paypal_plan_name(resource.get("plan_id")) or "free"
             user.billing_status = "active" if user.plan != "free" else "pending"
-            billing_info = resource.get("billing_info") or {}
-            next_time = billing_info.get("next_billing_time")
-            if next_time:
-                user.plan_expires_at = datetime.fromisoformat(next_time.replace("Z", "+00:00")).astimezone(timezone.utc).replace(tzinfo=None)
-            else:
-                duration = timedelta(days=365 if user.plan == "yearly" else 30)
-                user.plan_expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + duration
+            if user.plan != "free":
+                user.plan_expires_at = _subscription_expiry(resource.get("billing_info") or {}, user.plan)
+        elif event_type == "PAYMENT.SALE.COMPLETED":
+            # A successful renewal must extend access too. Read the absolute
+            # next billing date from PayPal so duplicate webhooks are harmless.
+            async with httpx.AsyncClient(timeout=20) as client:
+                access_token = await _paypal_access_token(client, base, client_id, secret)
+                current = await client.get(
+                    f"{base}/v1/billing/subscriptions/{subscription_id}",
+                    headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
+                )
+            if current.is_error:
+                raise HTTPException(status_code=502, detail="Could not refresh PayPal subscription after payment")
+            subscription = current.json()
+            plan = _paypal_plan_name(subscription.get("plan_id"))
+            if plan and subscription.get("status") == "ACTIVE":
+                user.plan = plan
+                user.billing_status = "active"
+                user.plan_expires_at = _subscription_expiry(subscription.get("billing_info") or {}, plan)
         elif event_type in ("BILLING.SUBSCRIPTION.EXPIRED", "BILLING.SUBSCRIPTION.SUSPENDED"):
             user.plan = "free"
             user.billing_status = "expired" if event_type.endswith("EXPIRED") else "suspended"
