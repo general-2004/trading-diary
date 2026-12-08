@@ -153,15 +153,19 @@
             const email = document.createElement('span');
             email.className = 'sidebar-account-email';
             email.textContent = user.email;
-            const signout = document.createElement('button');
-            signout.type = 'button';
-            signout.className = 'sidebar-signout';
-            signout.textContent = text[locale()].logout;
-            signout.addEventListener('click', async () => {
-            try { await nativeFetch(`${apiBase}/api/auth/logout`, { method: 'POST', credentials: 'include' }); } catch {}
-            window.location.reload();
-            });
+            const signout = createSignoutButton('sidebar-signout');
             userData.append(email, signout);
+        }
+        const settingsUserData = document.querySelector('#user-settings .user-data');
+        if (settingsUserData) {
+            const email = document.getElementById('settings-account-email');
+            if (email) email.textContent = user.email;
+            const signout = document.getElementById('settings-signout');
+            if (signout) {
+                signout.textContent = text[locale()].logout;
+                signout.hidden = false;
+                signout.addEventListener('click', logout);
+            }
         }
         const script = document.createElement('script');
         script.src = appScript;
@@ -171,6 +175,19 @@
             window.dispatchEvent(new Event('load'));
         }, { once: true });
         document.body.appendChild(script);
+    }
+
+    function logout() {
+        nativeFetch(`${apiBase}/api/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {}).finally(() => window.location.reload());
+    }
+
+    function createSignoutButton(className) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = className;
+        button.textContent = text[locale()].logout;
+        button.addEventListener('click', logout);
+        return button;
     }
 
     window.fetch = async (input, init = {}) => {

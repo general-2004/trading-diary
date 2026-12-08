@@ -3875,6 +3875,9 @@ body { background: #0f172a; color: #f8fafc; font-size: 16px; }
 .sidebar-account-email { display: block; max-width: 100%; overflow: hidden; color: #84919b; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar-signout { margin-top: 5px; padding: 5px 10px; border: 1px solid var(--border-strong); border-radius: 7px; background: #171f25; color: #c4cdd3; font: inherit; font-size: 11px; line-height: 1.2; cursor: pointer; }
 .sidebar-signout:hover { border-color: rgba(248,113,113,.42); background: rgba(248,113,113,.09); color: #ff777d; }
+.settings-account-email { display: block; max-width: 100%; overflow-wrap: anywhere; color: #84919b; font-size: 11px; line-height: 1.4; }
+.settings-signout { align-self: flex-start; margin-top: 5px; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 7px; background: #171f25; color: #c4cdd3; font: inherit; font-size: 11px; line-height: 1.2; cursor: pointer; }
+.settings-signout:hover { border-color: rgba(248,113,113,.42); background: rgba(248,113,113,.09); color: #ff777d; }
 
 html, body, .dashboard-container, .main { background: #0B0E11; }
 .navigation { background: #0E1216; border-color: #242C34; }
