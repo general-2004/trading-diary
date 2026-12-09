@@ -511,7 +511,15 @@ function closeModal() {
                     body: JSON.stringify({ exchange: selectedExchange, connection_name: connectionName || null, api_key: apiKey, api_secret: apiSecret })
                 });
                 const positionsText = await positionsResponse.text();
-                const positionsData = positionsText ? JSON.parse(positionsText) : [];
+                let positionsData = [];
+                if (positionsText) {
+                    try {
+                        positionsData = JSON.parse(positionsText);
+                    } catch {
+                        const message = positionsText.trim().slice(0, 180) || `HTTP ${positionsResponse.status}`;
+                        throw new Error(`Open positions request failed (HTTP ${positionsResponse.status}): ${message}`);
+                    }
+                }
                 if (!positionsResponse.ok) throw new Error(positionsData?.detail || `HTTP ${positionsResponse.status}`);
                 currentPositions = Array.isArray(positionsData) ? positionsData : [];
                 positionsRefreshed = true;
@@ -1855,30 +1863,6 @@ function initStrategyManager() {
     const status = document.getElementById('strategy-manager-status');
     const saveButton = document.getElementById('save-strategy-button');
     let targetTradeKey = '';
-    let activeStrategyActionKey = '';
-    let strategyActionsMenu = document.getElementById('trade-strategy-actions-menu');
-    if (!strategyActionsMenu) {
-        strategyActionsMenu = document.createElement('div');
-        strategyActionsMenu.id = 'trade-strategy-actions-menu';
-        strategyActionsMenu.className = 'trade-strategy-actions-menu';
-        strategyActionsMenu.setAttribute('role', 'menu');
-        strategyActionsMenu.hidden = true;
-        strategyActionsMenu.innerHTML = '<button type="button" role="menuitem" data-strategy-menu-action="edit">Edit strategy</button><button type="button" role="menuitem" data-strategy-menu-action="remove">Remove strategy</button>';
-        document.body.append(strategyActionsMenu);
-    }
-
-    const closeStrategyActionsMenu = () => {
-        strategyActionsMenu.hidden = true;
-        activeStrategyActionKey = '';
-    };
-    const openStrategyActionsMenu = (button, tradeKey) => {
-        if (!button || !tradeKey) return;
-        const rect = button.getBoundingClientRect();
-        activeStrategyActionKey = tradeKey;
-        strategyActionsMenu.hidden = false;
-        strategyActionsMenu.style.top = `${Math.min(rect.bottom + 6, window.innerHeight - strategyActionsMenu.offsetHeight - 8)}px`;
-        strategyActionsMenu.style.left = `${Math.max(8, Math.min(rect.right - strategyActionsMenu.offsetWidth, window.innerWidth - strategyActionsMenu.offsetWidth - 8))}px`;
-    };
 
     const setStatus = (message, isError = false) => {
         if (!status) return;
@@ -1944,30 +1928,11 @@ function initStrategyManager() {
     window.refreshStrategyManagerUI();
 
     document.addEventListener('click', (event) => {
-        const menuAction = event.target.closest('[data-strategy-menu-action]');
-        if (menuAction && strategyActionsMenu.contains(menuAction)) {
-            event.preventDefault();
-            const tradeKey = activeStrategyActionKey;
-            const action = menuAction.dataset.strategyMenuAction;
-            closeStrategyActionsMenu();
-            if (action === 'edit' && tradeKey) open(tradeKey, true);
-            if (action === 'remove' && tradeKey) clearStrategyFromTrade(tradeKey);
-            return;
-        }
         const strategyActionsButton = event.target.closest('[data-edit-strategy-for-trade]');
         if (strategyActionsButton) {
             event.preventDefault();
-            event.stopPropagation();
-            const tradeKey = decodeURIComponent(strategyActionsButton.dataset.editStrategyForTrade || '');
-            if (strategyActionsMenu.hidden || activeStrategyActionKey !== tradeKey) {
-                openStrategyActionsMenu(strategyActionsButton, tradeKey);
-            } else {
-                closeStrategyActionsMenu();
-            }
+            open(decodeURIComponent(strategyActionsButton.dataset.editStrategyForTrade || ''), true);
             return;
-        }
-        if (!strategyActionsMenu.hidden && !strategyActionsMenu.contains(event.target)) {
-            closeStrategyActionsMenu();
         }
         const viewStrategyButton = event.target.closest('[data-view-strategy]');
         if (viewStrategyButton) {

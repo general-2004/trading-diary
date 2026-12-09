@@ -396,7 +396,10 @@ async def sync_exchange(payload: SyncRequest, user: User = Depends(get_pro_user)
 @app.post("/api/exchanges/positions", response_model=List[CurrentPosition])
 async def exchange_positions(payload: SyncRequest, user: User = Depends(get_current_user)):
     exchange = payload.exchange.lower().strip()
-    positions = await fetch_open_positions(payload)
+    try:
+        positions = await fetch_open_positions(payload)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Could not reach {exchange} to refresh open positions. Try again shortly.") from exc
     owner_key = (user.id, exchange)
     POSITION_SNAPSHOTS[owner_key] = [position.dict() for position in positions]
     POSITION_WATCHES[owner_key] = payload

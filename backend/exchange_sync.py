@@ -43,6 +43,16 @@ class CurrentPosition(BaseModel):
     leverage: Optional[float] = None
 
 
+def _exchange_json(response: httpx.Response, exchange: str):
+    try:
+        return response.json()
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"{exchange} returned a non-JSON response (HTTP {response.status_code}). Try syncing again shortly.",
+        ) from exc
+
+
 async def fetch_public_mark_prices(exchange: str, symbols: List[str]) -> dict:
     exchange = exchange.lower().strip()
     requested = {symbol.upper().strip() for symbol in symbols if symbol.strip()}
@@ -387,7 +397,9 @@ async def fetch_bybit_open_positions(api_key: str, api_secret: str) -> List[Curr
                 "X-BAPI-RECV-WINDOW": recv_window,
             }
             response = await client.get(f"https://api.bybit.com/v5/position/list?{query}", headers=headers)
-            data = response.json()
+            data = _exchange_json(response, "Bybit")
+            if not isinstance(data, dict):
+                raise HTTPException(status_code=502, detail="Bybit returned an unexpected response format.")
             if response.status_code != 200 or data.get("retCode") != 0:
                 raise HTTPException(status_code=400, detail=f"Bybit positions error: {data.get('retMsg') or response.text}")
             result = data.get("result", {})
@@ -418,9 +430,10 @@ async def fetch_binance_open_positions(api_key: str, api_secret: str) -> List[Cu
             query = urlencode(signed)
             signature = sign_binance(query, api_secret.strip())
             response = await client.get(f"{base_url}{endpoint}?{query}&signature={signature}", headers=headers)
-            data = response.json()
+            data = _exchange_json(response, "Binance")
             if response.status_code != 200:
-                raise HTTPException(status_code=400, detail=f"Binance positions error: {data.get('msg') or response.text}")
+                detail = data.get("msg") if isinstance(data, dict) else None
+                raise HTTPException(status_code=400, detail=f"Binance positions error: {detail or response.text}")
             return data
 
         raw_positions = await signed_get("/fapi/v2/positionRisk", {})
