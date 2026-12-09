@@ -5,7 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, func, text
 from database import engine, get_db, Base, SessionLocal
-from models import TradeModel, BalanceSnapshot, User, AuthSession
+from models import TradeModel, BalanceSnapshot, User, AuthSession, AppNotification, PriceAlert
 import asyncio
 import csv
 import io
@@ -17,7 +17,7 @@ import re
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 import httpx
 from typing import List, Optional
 
@@ -49,6 +49,27 @@ class Credentials(BaseModel):
 
 class CheckoutRequest(BaseModel):
     plan: str
+
+class NotificationPayload(BaseModel):
+    id: str = Field(min_length=1, max_length=96)
+    title: str = Field(min_length=1, max_length=240)
+    detail: str = Field(default='', max_length=4000)
+    type: str = Field(default='info', max_length=24)
+    read: bool = False
+    created_at: Optional[datetime] = None
+
+class PriceAlertPayload(BaseModel):
+    id: str = Field(min_length=1, max_length=96)
+    symbol: str = Field(min_length=1, max_length=24)
+    direction: str
+    next_price: float = Field(gt=0)
+    step: float = Field(gt=0)
+    exchange: str = Field(default='bybit', max_length=24)
+    last_price: Optional[float] = None
+
+class PriceAlertProgressPayload(BaseModel):
+    next_price: float = Field(gt=0)
+    last_price: Optional[float] = None
 
 def _password_hash(password: str, salt: bytes | None = None) -> str:
     salt = salt or secrets.token_bytes(16)
@@ -150,6 +171,111 @@ def logout(response: Response, session_cookie: Optional[str] = Cookie(default=No
         db.query(AuthSession).filter(AuthSession.token_hash == token_hash).delete(synchronize_session=False)
         db.commit()
     response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, secure=COOKIE_SECURE, samesite="lax")
+    return {"ok": True}
+
+def _notification_payload(item: AppNotification) -> dict:
+    return {
+        "id": item.id,
+        "title": item.title,
+        "detail": item.detail,
+        "type": item.type,
+        "createdAt": item.created_at.replace(tzinfo=timezone.utc).isoformat(),
+        "read": item.is_read,
+    }
+
+def _price_alert_payload(item: PriceAlert) -> dict:
+    return {
+        "id": item.id,
+        "symbol": item.symbol,
+        "direction": item.direction,
+        "nextPrice": item.next_price,
+        "step": item.step,
+        "exchange": item.exchange,
+        "lastPrice": item.last_price,
+    }
+
+@app.get("/api/notifications")
+def get_notifications(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    items = db.query(AppNotification).filter(AppNotification.user_id == user.id).order_by(AppNotification.created_at.desc()).limit(60).all()
+    return [_notification_payload(item) for item in items]
+
+@app.post("/api/notifications")
+def create_notification(payload: NotificationPayload, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    existing = db.query(AppNotification).filter(AppNotification.id == payload.id).first()
+    if existing:
+        if existing.user_id != user.id:
+            raise HTTPException(status_code=409, detail="Notification ID already exists")
+        return _notification_payload(existing)
+    created_at = payload.created_at or datetime.now(timezone.utc)
+    if created_at.tzinfo is not None:
+        created_at = created_at.astimezone(timezone.utc).replace(tzinfo=None)
+    item = AppNotification(
+        id=payload.id, user_id=user.id, title=payload.title.strip(), detail=payload.detail,
+        type=payload.type, is_read=payload.read, created_at=created_at,
+    )
+    db.add(item)
+    db.commit()
+    excess = db.query(AppNotification).filter(AppNotification.user_id == user.id).order_by(AppNotification.created_at.desc()).offset(60).all()
+    if excess:
+        for old_item in excess:
+            db.delete(old_item)
+        db.commit()
+    return _notification_payload(item)
+
+@app.patch("/api/notifications/read")
+def mark_notifications_read(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    db.query(AppNotification).filter(AppNotification.user_id == user.id, AppNotification.is_read.is_(False)).update({AppNotification.is_read: True}, synchronize_session=False)
+    db.commit()
+    return {"ok": True}
+
+@app.delete("/api/notifications")
+def clear_notifications(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    db.query(AppNotification).filter(AppNotification.user_id == user.id).delete(synchronize_session=False)
+    db.commit()
+    return {"ok": True}
+
+@app.delete("/api/notifications/{notification_id}")
+def delete_notification(notification_id: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    db.query(AppNotification).filter(AppNotification.id == notification_id, AppNotification.user_id == user.id).delete(synchronize_session=False)
+    db.commit()
+    return {"ok": True}
+
+@app.get("/api/price-alerts")
+def get_price_alerts(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    items = db.query(PriceAlert).filter(PriceAlert.user_id == user.id).order_by(PriceAlert.created_at.asc()).all()
+    return [_price_alert_payload(item) for item in items]
+
+@app.post("/api/price-alerts")
+def create_price_alert(payload: PriceAlertPayload, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    if payload.direction not in ("above", "below"):
+        raise HTTPException(status_code=400, detail="Direction must be above or below")
+    existing = db.query(PriceAlert).filter(PriceAlert.id == payload.id).first()
+    if existing:
+        if existing.user_id != user.id:
+            raise HTTPException(status_code=409, detail="Price alert ID already exists")
+        return _price_alert_payload(existing)
+    alert = PriceAlert(
+        id=payload.id, user_id=user.id, symbol=payload.symbol.strip().upper(), direction=payload.direction,
+        next_price=payload.next_price, step=payload.step, exchange=payload.exchange.strip().lower(), last_price=payload.last_price,
+    )
+    db.add(alert)
+    db.commit()
+    return _price_alert_payload(alert)
+
+@app.patch("/api/price-alerts/{alert_id}")
+def update_price_alert_progress(alert_id: str, payload: PriceAlertProgressPayload, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    alert = db.query(PriceAlert).filter(PriceAlert.id == alert_id, PriceAlert.user_id == user.id).first()
+    if not alert:
+        raise HTTPException(status_code=404, detail="Price alert not found")
+    alert.next_price = payload.next_price
+    alert.last_price = payload.last_price
+    db.commit()
+    return _price_alert_payload(alert)
+
+@app.delete("/api/price-alerts/{alert_id}")
+def delete_price_alert(alert_id: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    db.query(PriceAlert).filter(PriceAlert.id == alert_id, PriceAlert.user_id == user.id).delete(synchronize_session=False)
+    db.commit()
     return {"ok": True}
 
 def _paypal_config():
@@ -390,8 +516,13 @@ async def stop_balance_sampler():
     _position_sampler_task = None
 
 @app.post("/api/exchanges/sync", response_model=List[NormalizedTrade])
-async def sync_exchange(payload: SyncRequest, user: User = Depends(get_pro_user)):
-    return await sync_trades_from_exchange(payload)
+async def sync_exchange(payload: SyncRequest, user: User = Depends(get_current_user)):
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    is_pro = user.plan in ("monthly", "yearly") and (user.plan_expires_at is None or user.plan_expires_at > now)
+    # Free users can sync recent closed trades. Pro keeps the longer history
+    # window supported by each exchange, plus the separate balance endpoint.
+    sync_payload = payload.copy(update={"days": payload.days if is_pro else min(payload.days, 90)})
+    return await sync_trades_from_exchange(sync_payload)
 
 @app.post("/api/exchanges/positions", response_model=List[CurrentPosition])
 async def exchange_positions(payload: SyncRequest, user: User = Depends(get_current_user)):

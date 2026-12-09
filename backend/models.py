@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Boolean, Text
 from datetime import datetime
 from database import Base
 
@@ -42,3 +42,27 @@ class AuthSession(Base):
     user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), index=True, nullable=False)
     token_hash = Column(String(64), unique=True, index=True, nullable=False)
     expires_at = Column(DateTime, nullable=False, index=True)
+
+
+class AppNotification(Base):
+    __tablename__ = 'app_notifications'
+    id = Column(String(96), primary_key=True)
+    user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), index=True, nullable=False)
+    title = Column(String(240), nullable=False)
+    detail = Column(Text, nullable=False, default='')
+    type = Column(String(24), nullable=False, default='info')
+    is_read = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)
+
+
+class PriceAlert(Base):
+    __tablename__ = 'price_alerts'
+    id = Column(String(96), primary_key=True)
+    user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), index=True, nullable=False)
+    symbol = Column(String(24), nullable=False)
+    direction = Column(String(8), nullable=False)
+    next_price = Column(Float, nullable=False)
+    step = Column(Float, nullable=False)
+    exchange = Column(String(24), nullable=False, default='bybit')
+    last_price = Column(Float, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)

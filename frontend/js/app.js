@@ -480,30 +480,24 @@ function closeModal() {
                 api_secret: apiSecret,
                 days: selectedExchange === 'binance' ? Math.min(syncDays, 90) : syncDays
             };
-            if (PRO_STATE.isPro) {
-                const res = await fetch(`${API_BASE_URL}/api/exchanges/sync`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(syncPayload)
-                });
+            const tradesResponse = await fetch(`${API_BASE_URL}/api/exchanges/sync`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(syncPayload)
+            });
 
-                const rawText = await res.text();
-                let data = null;
-                try {
-                    data = rawText ? JSON.parse(rawText) : null;
-                } catch {
-                    throw new Error(`Invalid server response (${res.status}): ${rawText || 'empty body'}`);
-                }
-
-                if (!res.ok) {
-                    if (res.status === 403 && typeof window.openProModal === 'function') {
-                        window.closeModal();
-                        window.openProModal();
-                    }
-                    throw new Error((data && data.detail) || `Sync failed (${res.status})`);
-                }
-                trades = Array.isArray(data) ? data : [];
+            const tradesText = await tradesResponse.text();
+            let tradesData = null;
+            try {
+                tradesData = tradesText ? JSON.parse(tradesText) : null;
+            } catch {
+                throw new Error(`Invalid server response (${tradesResponse.status}): ${tradesText || 'empty body'}`);
             }
+
+            if (!tradesResponse.ok) {
+                throw new Error((tradesData && tradesData.detail) || `Sync failed (${tradesResponse.status})`);
+            }
+            trades = Array.isArray(tradesData) ? tradesData : [];
             try {
                 const positionsResponse = await fetch(`${API_BASE_URL}/api/exchanges/positions`, {
                     method: 'POST',
@@ -551,14 +545,14 @@ function closeModal() {
 
         if (USE_MOCK_SYNC) window.setCurrentPositions(currentPositions, selectedExchange);
 
-        if ((PRO_STATE.isPro || USE_MOCK_SYNC) && typeof window.replaceWithApiTrades === 'function') {
+        if (typeof window.replaceWithApiTrades === 'function') {
             window.replaceWithApiTrades(trades, selectedExchange);
         }
 
         const russian = getUserPrefs().language === 'ru';
         const syncSummary = PRO_STATE.isPro
             ? (russian ? `Импортировано сделок: ${trades.length}. Загружено открытых позиций: ${currentPositions.length}.` : `${trades.length} trades imported; ${currentPositions.length} open positions loaded.`)
-            : (russian ? `Загружено открытых позиций: ${currentPositions.length}. История закрытых сделок через API доступна в Pro.` : `${currentPositions.length} open positions loaded. Closed trade history sync via API is available on Pro.`);
+            : (russian ? `Импортировано сделок за последние 90 дней: ${trades.length}. Загружено открытых позиций: ${currentPositions.length}.` : `${trades.length} trades imported from the last 90 days; ${currentPositions.length} open positions loaded.`);
         const balanceStatus = !PRO_STATE.isPro ? '' : balanceSnapshotSaved
             ? (russian ? ' Баланс аккаунта сохранён.' : ' Account balance snapshot saved.')
             : (russian
@@ -638,8 +632,8 @@ const PRO_MODALS = {
         desc: 'Drawdown, average move per trade and risk discipline score are available on the Pro plan.'
     },
     'join-with-api': {
-        title: 'Automatic API Sync (Pro)',
-        desc: 'Open positions are available on every plan. Importing closed trade history via API is a Pro feature; Free accounts can use CSV import.'
+        title: 'Automatic API Sync',
+        desc: 'Sync recent closed trades and open positions from Binance or Bybit for free. Pro adds longer Bybit history, account balance snapshots, and advanced analytics.'
     },
     'all-time': {
         title: 'Calendar day-by-day view (Pro)',
@@ -1057,9 +1051,10 @@ const SETTINGS_TRANSLATIONS = {
         'Your Pro plan has ended': 'Подписка Pro закончилась', 'Choose a plan to restore Pro features, or continue with Free.': 'Выберите тариф, чтобы вернуть функции Pro, или продолжайте пользоваться бесплатным.',
         'Detailed cumulative trade PnL analytics are available on the Pro plan.': 'Подробная аналитика накопительного PnL доступна в Pro.',
         'Drawdown, average move per trade and risk discipline score are available on the Pro plan.': 'Просадка, среднее движение сделки и оценка дисциплины доступны в Pro.',
-        'Connect your exchange via API for automatic deal sync on Pro. Free plan supports CSV import.': 'Синхронизация сделок через API доступна в Pro. Бесплатный тариф поддерживает импорт CSV.',
-        'Open positions are available on every plan. Importing closed trade history via API is a Pro feature; Free accounts can use CSV import.': 'Открытые позиции доступны на любом тарифе. Импорт закрытых сделок через API доступен в Pro; на бесплатном тарифе можно загрузить CSV.',
-        'Sync open positions from Binance or Bybit': 'Синхронизация открытых позиций с Binance или Bybit',
+        'Connect your exchange via API for automatic deal sync on Pro. Free plan supports CSV import.': 'Подключите биржу через API, чтобы синхронизировать сделки бесплатно. Бесплатный тариф загружает историю за последние 90 дней.',
+        'Sync recent closed trades and open positions from Binance or Bybit for free. Pro adds longer Bybit history, account balance snapshots, and advanced analytics.': 'Синхронизация недавних закрытых сделок и открытых позиций с Binance или Bybit бесплатна. Pro добавляет более длинную историю Bybit, снимки баланса и расширенную аналитику.',
+        'Automatic API Sync': 'Автоматическая синхронизация через API',
+        'Sync closed trades and open positions from Binance or Bybit. Free: last 90 days; Pro: longer Bybit history and account balance.': 'Синхронизация закрытых сделок и открытых позиций с Binance или Bybit. Бесплатно: последние 90 дней; Pro: более длинная история Bybit и баланс аккаунта.',
         'Calendar day-by-day view (Pro)': 'Просмотр календаря по дням (Pro)',
         'Choose a specific trading day and review its activity with the Pro plan.': 'Выбирайте конкретный торговый день и просматривайте сделки за него с Pro.',
         'Track your real account equity history across syncs, including changes in total exchange balance.': 'Отслеживайте реальную историю баланса биржи и изменения капитала между синхронизациями.',
@@ -1955,7 +1950,10 @@ function initStrategyManager() {
         }
         const presetChip = event.target.closest('[data-strategy-preset]');
         if (presetChip && overlay.contains(presetChip)) {
-            selectedPreset = selectedPreset === presetChip.dataset.strategyPreset ? '' : presetChip.dataset.strategyPreset;
+            const preset = presetChip.dataset.strategyPreset;
+            // In add mode a preset must always remain selected; toggling the
+            // default SMC chip off made Save treat a new assignment as removal.
+            selectedPreset = editingTrade && selectedPreset === preset ? '' : preset;
             overlay.querySelectorAll('[data-strategy-preset]').forEach((chip) => {
                 chip.classList.toggle('is-selected', chip.dataset.strategyPreset === selectedPreset);
             });
@@ -2497,12 +2495,101 @@ function initHeaderControls(onRangeChange) {
 
 const APP_NOTIFICATIONS_KEY = 'tradelog_notifications_v1';
 const PRICE_ALERTS_KEY = 'tradelog_price_alerts_v1';
+const ACCOUNT_UI_SYNC_KEY = 'tradelog_account_ui_sync_v1';
+const ACCOUNT_UI_QUEUE_KEY = 'tradelog_account_ui_queue_v1';
+let accountUiSyncActive = false;
 
 function readLocalList(key) {
     try {
         const value = JSON.parse(localStorage.getItem(key) || '[]');
         return Array.isArray(value) ? value : [];
     } catch { return []; }
+}
+
+function saveLocalList(key, items) {
+    try { localStorage.setItem(key, JSON.stringify(Array.isArray(items) ? items : [])); } catch {}
+}
+
+async function flushAccountUiQueue() {
+    const queue = readLocalList(ACCOUNT_UI_QUEUE_KEY);
+    while (queue.length) {
+        const action = queue[0];
+        const response = await fetch(`${API_BASE_URL}${action.path}`, {
+            method: action.method,
+            headers: action.body ? { 'Content-Type': 'application/json' } : undefined,
+            body: action.body ? JSON.stringify(action.body) : undefined
+        });
+        if (!response.ok && !(response.status === 404 && action.method === 'PATCH')) {
+            throw new Error(`Account sync failed (HTTP ${response.status})`);
+        }
+        queue.shift();
+        saveLocalList(ACCOUNT_UI_QUEUE_KEY, queue);
+    }
+}
+
+function persistAccountUiChange(method, path, body) {
+    const queue = readLocalList(ACCOUNT_UI_QUEUE_KEY);
+    queue.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, method, path, body: body || null });
+    saveLocalList(ACCOUNT_UI_QUEUE_KEY, queue);
+    flushAccountUiQueue().catch(error => console.debug('Account notification sync is queued:', error.message));
+}
+
+async function synchronizeAccountUiState() {
+    if (accountUiSyncActive) return;
+    accountUiSyncActive = true;
+    try {
+        await flushAccountUiQueue();
+        let [notificationsResponse, alertsResponse] = await Promise.all([
+            fetch(`${API_BASE_URL}/api/notifications`),
+            fetch(`${API_BASE_URL}/api/price-alerts`)
+        ]);
+        if (!notificationsResponse.ok || !alertsResponse.ok) throw new Error('Could not load account notifications');
+        let notifications = await notificationsResponse.json();
+        let alerts = await alertsResponse.json();
+
+        // Bring this browser's pre-sync local data into the account once.
+        if (localStorage.getItem(ACCOUNT_UI_SYNC_KEY) !== 'true') {
+            const serverNotificationIds = new Set(notifications.map(item => String(item.id)));
+            const serverAlertIds = new Set(alerts.map(item => String(item.id)));
+            for (const item of readLocalList(APP_NOTIFICATIONS_KEY)) {
+                if (serverNotificationIds.has(String(item.id))) continue;
+                const response = await fetch(`${API_BASE_URL}/api/notifications`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ...item, created_at: item.createdAt })
+                });
+                if (!response.ok) throw new Error(`Could not migrate notification (HTTP ${response.status})`);
+            }
+            for (const alert of readLocalList(PRICE_ALERTS_KEY)) {
+                if (serverAlertIds.has(String(alert.id))) continue;
+                const response = await fetch(`${API_BASE_URL}/api/price-alerts`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        id: alert.id, symbol: alert.symbol, direction: alert.direction,
+                        next_price: alert.nextPrice, step: alert.step,
+                        exchange: alert.exchange || 'bybit', last_price: alert.lastPrice ?? null
+                    })
+                });
+                if (!response.ok) throw new Error(`Could not migrate price alert (HTTP ${response.status})`);
+            }
+            [notificationsResponse, alertsResponse] = await Promise.all([
+                fetch(`${API_BASE_URL}/api/notifications`),
+                fetch(`${API_BASE_URL}/api/price-alerts`)
+            ]);
+            if (!notificationsResponse.ok || !alertsResponse.ok) throw new Error('Could not refresh account notifications');
+            notifications = await notificationsResponse.json();
+            alerts = await alertsResponse.json();
+            localStorage.setItem(ACCOUNT_UI_SYNC_KEY, 'true');
+        }
+
+        saveLocalList(APP_NOTIFICATIONS_KEY, notifications);
+        saveLocalList(PRICE_ALERTS_KEY, alerts);
+        refreshNotificationBell();
+        window.dispatchEvent(new CustomEvent('tradelog:notifications-updated'));
+    } catch (error) {
+        console.debug('Account notifications are temporarily unavailable:', error.message);
+    } finally {
+        accountUiSyncActive = false;
+    }
 }
 
 function readAppNotifications() {
@@ -2545,7 +2632,7 @@ function refreshNotificationBell() {
     });
 }
 
-function addAppNotification(title, detail, type = 'info') {
+function addAppNotification(title, detail, type = 'info', notificationId = '') {
     const items = readAppNotifications();
     if (type === 'price') {
         const duplicate = items.some(item => item.type === 'price'
@@ -2553,8 +2640,10 @@ function addAppNotification(title, detail, type = 'info') {
             && Date.now() - new Date(item.createdAt || 0).getTime() < 180_000);
         if (duplicate) return false;
     }
-    items.unshift({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, title, detail, type, createdAt: new Date().toISOString(), read: false });
+    const item = { id: notificationId || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, title, detail, type, createdAt: new Date().toISOString(), read: false };
+    items.unshift(item);
     try { localStorage.setItem(APP_NOTIFICATIONS_KEY, JSON.stringify(items.slice(0, 60))); } catch {}
+    persistAccountUiChange('POST', '/api/notifications', { ...item, created_at: item.createdAt });
     refreshNotificationBell();
     window.dispatchEvent(new CustomEvent('tradelog:notifications-updated'));
     return true;
@@ -2581,7 +2670,9 @@ function setupBellButton() {
     function markNotificationsRead() {
         const notifications = readAppNotifications();
         if (!notifications.some(item => !item.read)) return;
-        try { localStorage.setItem(APP_NOTIFICATIONS_KEY, JSON.stringify(notifications.map(item => ({ ...item, read: true })))); } catch {}
+        const updated = notifications.map(item => ({ ...item, read: true }));
+        try { localStorage.setItem(APP_NOTIFICATIONS_KEY, JSON.stringify(updated)); } catch {}
+        persistAccountUiChange('PATCH', '/api/notifications/read');
         refreshNotificationBell();
     }
 
@@ -2725,6 +2816,7 @@ function setupBellButton() {
             if (!event.target.closest('[data-confirm-delete]')) return;
             const remaining = clearAll ? [] : readAppNotifications().filter(item => item.id !== id);
             try { localStorage.setItem(APP_NOTIFICATIONS_KEY, JSON.stringify(remaining)); } catch {}
+            persistAccountUiChange('DELETE', clearAll ? '/api/notifications' : `/api/notifications/${encodeURIComponent(id)}`);
             refreshNotificationBell();
             close();
             if (bellPopover && !bellPopover.hidden) renderBellPopover();
@@ -2760,29 +2852,36 @@ function setupBellButton() {
                     const price = Number(prices[alert.symbol]);
                     if (!(price > 0)) continue;
                     const previous = Number(alert.lastPrice);
-                    if (Number.isFinite(previous)) {
-                        let threshold = Number(alert.nextPrice);
-                        let crossings = 0;
-                        const falling = alert.direction === 'below';
-                        while (crossings < 20 && (falling
-                            ? previous > threshold && price <= threshold
-                            : previous < threshold && price >= threshold)) {
-                            const russian = getUserPrefs().language === 'ru';
-                            addAppNotification(
-                                russian ? `${alert.symbol}: цена ${falling ? 'ниже' : 'выше'} ${formatPositionPrice(threshold)}` : `${alert.symbol} price ${falling ? 'below' : 'above'} ${formatPositionPrice(threshold)}`,
-                                russian ? `Текущая цена: ${formatPositionPrice(price)}. Шаг оповещения: ${formatPositionPrice(alert.step)}.` : `Current price: ${formatPositionPrice(price)}. Alert step: ${formatPositionPrice(alert.step)}.`,
-                                'price'
-                            );
-                            threshold = Math.max(0, threshold + (falling ? -1 : 1) * Number(alert.step));
-                            crossings += 1;
-                        }
-                        if (crossings) alert.nextPrice = threshold;
+                    let threshold = Number(alert.nextPrice);
+                    let crossings = 0;
+                    const hasPreviousPrice = Number.isFinite(previous) && previous > 0;
+                    const falling = alert.direction === 'below';
+                    const crossed = falling
+                        ? (level) => hasPreviousPrice ? previous > level && price <= level : price <= level
+                        : (level) => hasPreviousPrice ? previous < level && price >= level : price >= level;
+                    while (crossings < 20 && crossed(threshold)) {
+                        const russian = getUserPrefs().language === 'ru';
+                        addAppNotification(
+                            russian ? `${alert.symbol}: цена ${falling ? 'ниже' : 'выше'} ${formatPositionPrice(threshold)}` : `${alert.symbol} price ${falling ? 'below' : 'above'} ${formatPositionPrice(threshold)}`,
+                            russian ? `Текущая цена: ${formatPositionPrice(price)}. Шаг оповещения: ${formatPositionPrice(alert.step)}.` : `Current price: ${formatPositionPrice(price)}. Alert step: ${formatPositionPrice(alert.step)}.`,
+                            'price',
+                            `price-${alert.id}-${threshold}`
+                        );
+                        threshold = Math.max(0, threshold + (falling ? -1 : 1) * Number(alert.step));
+                        crossings += 1;
                     }
+                    if (crossings) alert.nextPrice = threshold;
                     alert.lastPrice = price;
                     changed = true;
                 }
                 if (changed) {
                     try { localStorage.setItem(PRICE_ALERTS_KEY, JSON.stringify(currentAlerts)); } catch {}
+                    currentAlerts.filter(alert => (alert.exchange || 'bybit') === exchange && Number.isFinite(Number(alert.lastPrice))).forEach(alert => {
+                        persistAccountUiChange('PATCH', `/api/price-alerts/${encodeURIComponent(alert.id)}`, {
+                            next_price: alert.nextPrice,
+                            last_price: alert.lastPrice
+                        });
+                    });
                 }
             }
         } catch (error) {
@@ -2794,6 +2893,9 @@ function setupBellButton() {
     }
 
     refreshNotificationBell();
+    synchronizeAccountUiState();
+    window.addEventListener('focus', synchronizeAccountUiState);
+    window.setInterval(synchronizeAccountUiState, 30_000);
     document.addEventListener('click', event => {
         if (!bellPopover || bellPopover.hidden) return;
         if (bellPopover.contains(event.target) || event.target.closest?.('.notification-button')) return;
@@ -2831,6 +2933,7 @@ function setupBellButton() {
                     if (remove) {
                         const next = readLocalList(PRICE_ALERTS_KEY).filter(alert => alert.id !== remove.dataset.removePriceAlert);
                         try { localStorage.setItem(PRICE_ALERTS_KEY, JSON.stringify(next)); } catch {}
+                        persistAccountUiChange('DELETE', `/api/price-alerts/${encodeURIComponent(remove.dataset.removePriceAlert)}`);
                         renderBellPopover();
                     }
                     const form = event.target.closest('.price-alert-form');
@@ -2842,8 +2945,14 @@ function setupBellButton() {
                         const step = Number(values.get('step'));
                         if (!base || !(target > 0) || !(step > 0)) return;
                         const next = readLocalList(PRICE_ALERTS_KEY);
-                        next.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, symbol: `${base}USDT`, direction: values.get('direction') === 'above' ? 'above' : 'below', nextPrice: target, step, exchange: 'bybit', lastPrice: null });
+                        const alert = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, symbol: `${base}USDT`, direction: values.get('direction') === 'above' ? 'above' : 'below', nextPrice: target, step, exchange: 'bybit', lastPrice: null };
+                        next.push(alert);
                         try { localStorage.setItem(PRICE_ALERTS_KEY, JSON.stringify(next)); } catch {}
+                        persistAccountUiChange('POST', '/api/price-alerts', {
+                            id: alert.id, symbol: alert.symbol, direction: alert.direction,
+                            next_price: alert.nextPrice, step: alert.step, exchange: alert.exchange,
+                            last_price: alert.lastPrice
+                        });
                         renderBellPopover();
                         pollPriceAlerts();
                     }
@@ -2858,6 +2967,7 @@ function setupBellButton() {
             const willOpen = bellPopover.hidden;
             bellPopover.hidden = !willOpen;
             if (willOpen) {
+                synchronizeAccountUiState();
                 markNotificationsRead();
                 renderBellPopover();
                 positionBellPopover(btn);
@@ -2870,7 +2980,11 @@ function setupBellButton() {
     window.addEventListener('scroll', () => { if (bellPopover && !bellPopover.hidden) positionBellPopover(activeBellButton); }, true);
     window.addEventListener('load', () => {
         pollPriceAlerts();
-        window.setInterval(pollPriceAlerts, 60_000);
+        // Check often enough to catch short-lived moves across a price level.
+        window.setInterval(pollPriceAlerts, 15_000);
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) pollPriceAlerts();
     });
     window.addEventListener('tradelog:notifications-updated', () => {
         if (bellPopover && !bellPopover.hidden) markNotificationsRead();
