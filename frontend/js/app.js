@@ -227,7 +227,7 @@ async function refreshCurrentPositionPrices() {
         }
         const raw = localStorage.getItem(STORAGE_KEY) || sessionStorage.getItem(STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
-        if (Array.isArray(parsed) && parsed.length > 0) saved = migrateLegacyBybitTradeDirections(parsed);
+        if (Array.isArray(parsed) && parsed.length > 0) saved = dedupeApiTrades(migrateLegacyBybitTradeDirections(parsed));
         if (saved.length) localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
     } catch {}
 
@@ -261,8 +261,40 @@ const DATE_RANGE_OPTIONS = [
 ];
 
 function apiTradeKey(trade) {
-    const fallback = `${trade.exchange || ''}|${trade.pair || ''}|${trade.date || ''}|${trade.direction || ''}|${trade.pnl || 0}`;
+    const fallback = `${trade.exchange || ''}|${trade.pair || ''}|${trade.date || ''}|${trade.direction || ''}|${trade.entry_price ?? ''}|${trade.exit_price ?? ''}|${trade.pnl || 0}`;
     return trade.external_id || trade.id || trade.trade_id || fallback;
+}
+
+function legacyApiTradeKey(trade) {
+    return `${trade.exchange || ''}|${trade.pair || ''}|${trade.date || ''}|${trade.direction || ''}|${trade.pnl || 0}`;
+}
+
+function dedupeApiTrades(trades) {
+    const unique = new Map();
+    (Array.isArray(trades) ? trades : []).forEach((trade) => {
+        const key = String(apiTradeKey(trade));
+        const previous = unique.get(key);
+        if (!previous) {
+            unique.set(key, trade);
+            return;
+        }
+        const hasClear = trade.strategy_cleared === true || previous.strategy_cleared === true;
+        const preferNew = trade.strategy_cleared === true || (!previous.strategy_cleared && Boolean(trade.strategy));
+        const preferred = hasClear
+            ? (trade.strategy_cleared === true ? trade : previous)
+            : (preferNew ? trade : previous);
+        const other = preferred === trade ? previous : trade;
+        const cleared = hasClear;
+        unique.set(key, {
+            ...other,
+            ...preferred,
+            strategy: cleared ? '' : (preferred.strategy || other.strategy || ''),
+            strategy_id: cleared ? '' : (preferred.strategy_id || other.strategy_id || ''),
+            strategy_image: cleared ? '' : (preferred.strategy_image || other.strategy_image || ''),
+            strategy_cleared: cleared
+        });
+    });
+    return Array.from(unique.values());
 }
 
 function getDefaultDateRange() {
@@ -1002,6 +1034,12 @@ const SETTINGS_TRANSLATIONS = {
         'And export the data in CSV format': 'Экспортируйте данные в формате CSV', 'Import the file here': 'Загрузите файл сюда',
         'We will track the file on our own': 'Мы сами распознаем нужные столбцы', 'Acceptable exchanges': 'Поддерживаемые биржи',
         'Your data is encrypted and is not shared with third parties': 'Ваши данные зашифрованы и не передаются третьим лицам',
+        'Download the CSV template': 'Скачайте CSV-шаблон', 'Start by downloading this file.': 'Сначала скачайте этот файл.',
+        'Download template': 'Скачать шаблон',
+        'One trade per row. Pair and PnL are required. Date: YYYY-MM-DD. Other fields are optional.': 'Одна сделка в строке. Обязательны Pair и PnL. Дата: ГГГГ-ММ-ДД. Остальные поля можно оставить пустыми.',
+        'Fill in your trades': 'Заполните свои сделки',
+        'Export your table as CSV': 'Сохраните таблицу в CSV',
+        'Save your completed sheet as a CSV file, then import it here.': 'Сохраните заполненную таблицу в формате CSV и загрузите её сюда.',
         'Last 7 Days': 'Последние 7 дней', 'Last 30 Days': 'Последние 30 дней', 'Last 90 Days': 'Последние 90 дней', 'All Time': 'За всё время',
         'Plans': 'Тарифы', 'YOUR TRADING JOURNAL': 'ВАШ ТОРГОВЫЙ ЖУРНАЛ', 'Turn every trade into a clearer strategy.': 'Превратите каждую сделку в понятную стратегию.',
         'Import your history to see your performance, spot patterns, and build better habits.': 'Импортируйте историю, чтобы увидеть результаты, найти закономерности и улучшить торговые привычки.',
@@ -1294,6 +1332,19 @@ document.addEventListener('DOMContentLoaded', () => {
         dropzone.addEventListener('click', () => fileInput.click());
         fileInput.addEventListener('change', handleFileSelect);
     }
+    document.getElementById('download-csv-template')?.addEventListener('click', () => {
+        const headers = ['Date', 'Pair', 'Direction', 'Entry Price', 'Exit Price', 'PnL', 'Strategy'];
+        const blankRow = headers.map(() => '""').join(',');
+        const csv = `\uFEFF${headers.join(',')}\r\n${Array.from({ length: 5 }, () => blankRow).join('\r\n')}`;
+        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'tradelog-csv-template.csv';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    });
 
     if (document.getElementById('total-pnl') || document.querySelector('.trade-data')) {
         loadStats();
@@ -1563,8 +1614,16 @@ function readTradeStrategyOverrides() {
 
 function applyTradeStrategyOverrides(trades) {
     const overrides = readTradeStrategyOverrides();
-    return (Array.isArray(trades) ? trades : []).map((trade) => {
-        const override = overrides[String(apiTradeKey(trade))];
+    const list = Array.isArray(trades) ? trades : [];
+    const legacyCounts = new Map();
+    list.forEach((trade) => {
+        const key = legacyApiTradeKey(trade);
+        legacyCounts.set(key, (legacyCounts.get(key) || 0) + 1);
+    });
+    return list.map((trade) => {
+        const stableKey = String(apiTradeKey(trade));
+        const legacyKey = legacyApiTradeKey(trade);
+        const override = overrides[stableKey] || (legacyCounts.get(legacyKey) === 1 ? overrides[legacyKey] : null);
         return override ? { ...trade, ...override } : trade;
     });
 }
@@ -1572,7 +1631,15 @@ function applyTradeStrategyOverrides(trades) {
 function readStrategyLibrary() {
     try {
         const value = JSON.parse(localStorage.getItem(STRATEGY_LIBRARY_KEY) || '[]');
-        return Array.isArray(value) ? value : [];
+        if (!Array.isArray(value)) return [];
+        const seen = new Set();
+        return value.filter((item) => {
+            const name = String(item?.name || '').trim();
+            const normalized = name.toLocaleLowerCase();
+            if (!name || seen.has(normalized)) return false;
+            seen.add(normalized);
+            return true;
+        });
     } catch { return []; }
 }
 
@@ -1640,6 +1707,51 @@ function clearStrategyFromTrade(tradeKey) {
     loadTrades();
     if (typeof loadStats === 'function') loadStats();
 }
+
+window.migrateLegacyStrategyAssignments = () => {
+    const trades = Array.isArray(window.apiExchangeTrades) ? dedupeApiTrades(window.apiExchangeTrades) : [];
+    const overrides = readTradeStrategyOverrides();
+    const groups = new Map();
+    trades.forEach((trade, index) => {
+        const key = legacyApiTradeKey(trade);
+        const rows = groups.get(key) || [];
+        rows.push({ trade, index, stableKey: String(apiTradeKey(trade)) });
+        groups.set(key, rows);
+    });
+
+    let changed = trades.length !== (Array.isArray(window.apiExchangeTrades) ? window.apiExchangeTrades.length : 0);
+    for (const [legacyKey, rows] of groups) {
+        const legacyOverride = overrides[legacyKey];
+        if (rows.length < 2 || !legacyOverride) continue;
+        const hasStableOverride = rows.some(({ stableKey }) => stableKey !== legacyKey && Object.prototype.hasOwnProperty.call(overrides, stableKey));
+        const target = hasStableOverride
+            ? rows.find(({ stableKey }) => stableKey !== legacyKey && Object.prototype.hasOwnProperty.call(overrides, stableKey))
+            : rows[0];
+
+        if (!hasStableOverride && target) overrides[target.stableKey] = legacyOverride;
+        rows.forEach(({ trade, index, stableKey }) => {
+            if (stableKey === target?.stableKey) {
+                trades[index] = { ...trade, ...overrides[stableKey] };
+                return;
+            }
+            if (!legacyOverride.strategy || trade.strategy !== legacyOverride.strategy) return;
+            const cleared = { strategy: '', strategy_id: '', strategy_image: '', strategy_cleared: true };
+            overrides[stableKey] = cleared;
+            trades[index] = { ...trade, ...cleared };
+            changed = true;
+        });
+        if (target?.stableKey !== legacyKey) delete overrides[legacyKey];
+        changed = true;
+    }
+
+    if (changed) {
+        window.apiExchangeTrades = trades;
+        try {
+            localStorage.setItem(TRADE_STRATEGY_OVERRIDES_KEY, JSON.stringify(overrides));
+            localStorage.setItem('tradelog_api_exchange_trades_v1', JSON.stringify(trades));
+        } catch {}
+    }
+};
 
 function compressStrategyImage(file) {
     return new Promise((resolve, reject) => {
@@ -1729,7 +1841,8 @@ function showStrategyOverview(strategyName, tradeKey) {
 function initStrategyManager() {
     const overlay = document.getElementById('strategy-manager-overlay');
     if (!overlay) return;
-    if (overlay.dataset.initialized === 'true') return;
+    if (window.__tradelogStrategyManagerInitialized || overlay.dataset.initialized === 'true') return;
+    window.__tradelogStrategyManagerInitialized = true;
     overlay.dataset.initialized = 'true';
     let selectedPreset = 'SMC';
     let selectedImage = '';
@@ -1777,6 +1890,10 @@ function initStrategyManager() {
         closeAfterSaveTimer = setTimeout(close, 650);
     };
     const open = (tradeKey = '', edit = false) => {
+        if (closeAfterSaveTimer) {
+            clearTimeout(closeAfterSaveTimer);
+            closeAfterSaveTimer = null;
+        }
         targetTradeKey = tradeKey;
         const targetTrade = (window.apiExchangeTrades || []).find((trade) => String(apiTradeKey(trade)) === tradeKey)
             || allTradesCache.find((trade) => String(apiTradeKey(trade)) === tradeKey);
@@ -4099,8 +4216,9 @@ document.addEventListener('click', (event) => {
         try {
             const raw = localStorage.getItem(STORAGE_KEY) || sessionStorage.getItem(STORAGE_KEY);
             const arr = raw ? JSON.parse(raw) : [];
-            if (Array.isArray(arr) && arr.length) localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
-            return Array.isArray(arr) ? arr : [];
+            const unique = dedupeApiTrades(arr);
+            if (Array.isArray(arr) && arr.length) localStorage.setItem(STORAGE_KEY, JSON.stringify(unique));
+            return unique;
         } catch {
             return [];
         }
@@ -4275,15 +4393,37 @@ document.addEventListener('click', (event) => {
     }
 
     window.replaceWithApiTrades = (rawTrades) => {
-        const incoming = migrateLegacyBybitTradeDirections(Array.isArray(rawTrades) ? rawTrades : []);
-        const previous = migrateLegacyBybitTradeDirections(Array.isArray(window.apiExchangeTrades) ? window.apiExchangeTrades : []);
+        const incoming = dedupeApiTrades(migrateLegacyBybitTradeDirections(Array.isArray(rawTrades) ? rawTrades : []));
+        const previous = dedupeApiTrades(migrateLegacyBybitTradeDirections(Array.isArray(window.apiExchangeTrades) ? window.apiExchangeTrades : []));
         const keyFor = apiTradeKey;
         const overrides = readTradeStrategyOverrides();
+        const incomingLegacyCounts = new Map();
+        incoming.forEach((trade) => {
+            const legacyKey = legacyApiTradeKey(trade);
+            incomingLegacyCounts.set(legacyKey, (incomingLegacyCounts.get(legacyKey) || 0) + 1);
+        });
+        const previousByLegacy = new Map();
+        previous.forEach((trade) => {
+            const legacyKey = legacyApiTradeKey(trade);
+            const matches = previousByLegacy.get(legacyKey) || [];
+            matches.push(trade);
+            previousByLegacy.set(legacyKey, matches);
+        });
         const byId = new Map(previous.map((trade) => [String(keyFor(trade)), trade]));
         incoming.forEach((trade) => {
             const key = String(keyFor(trade));
-            const prior = byId.get(key);
-            const override = overrides[key];
+            let prior = byId.get(key);
+            let priorKey = key;
+            const legacyKey = legacyApiTradeKey(trade);
+            if (!prior && incomingLegacyCounts.get(legacyKey) === 1) {
+                const legacyMatches = previousByLegacy.get(legacyKey) || [];
+                if (legacyMatches.length === 1) {
+                    prior = legacyMatches[0];
+                    priorKey = String(keyFor(prior));
+                    if (priorKey !== key) byId.delete(priorKey);
+                }
+            }
+            const override = overrides[key] || (incomingLegacyCounts.get(legacyKey) === 1 ? overrides[legacyKey] : null);
             const source = override ? { ...trade, ...override } : trade;
             const isCleared = Object.prototype.hasOwnProperty.call(source, 'strategy_cleared')
                 ? source.strategy_cleared === true

@@ -3314,6 +3314,10 @@ hr {
 .import-file-stage-text p { margin: 2px 0 0; color: var(--text-muted); font-size: 10px; }
 .import-sidebar-card hr { margin: 17px 0; }
 .import-sidebar-card > p { margin: 12px 0 0; color: var(--text-muted); font-size: 10px; }
+.csv-template-download { display: grid; gap: 7px; margin-top: 16px; }
+.csv-template-button { justify-self: start; padding: 9px 12px; border: 1px solid rgba(92,225,166,.38); border-radius: 9px; background: rgba(92,225,166,.08); color: #5CE1A6; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.csv-template-button:hover { background: rgba(92,225,166,.15); }
+.csv-template-download small { color: var(--text-muted); font-size: 11px; line-height: 1.45; }
 .acceptable-exchanges { display: flex; gap: 7px; margin-top: 10px; }
 .exchange-initial { display: grid; min-width: 38px; min-height: 32px; place-items: center; margin: 0; padding: 4px 8px; border: 1px solid var(--border-subtle); border-radius: 7px; background: #0c1319; color: #d2dbe0; font-size: 10px; }
 .exchange-initial.is-premium { color: #e5bf66; }
@@ -4265,13 +4269,15 @@ html, body, .dashboard-container, .main { background: #0B0E11; }
 .import-page .import-file-stage-text { min-width: 0; padding-top: 2px; }
 .import-page .import-file-stage-text h2 { margin: 0; font-size: 14px; line-height: 1.4; }
 .import-page .import-file-stage-text p { margin: 5px 0 0; padding: 0; transform: none; font-size: 12px; line-height: 1.45; }
+.import-page .import-file-stage .csv-template-download { margin-top: 8px; }
+.import-page .import-file-stage .csv-template-button { padding: 7px 10px; font-size: 11px; }
 .import-page .import-sidebar-card hr { width: 100%; margin: 7px 0 17px; }
 .import-page .import-sidebar-card > p { margin: 0 0 10px; padding: 0; font-size: 12px; line-height: 1.5; }
 .import-page .acceptable-exchanges { gap: 9px; margin: 0; }
 .import-page .exchange-initial,
 .import-page .exchange-more { min-width: 50px; min-height: 44px; box-sizing: border-box; font-size: 13px; }
-.import-page .import-sidebar-card > p:last-child { display: flex; align-items: flex-start; gap: 7px; margin: 22px 0 0; }
-.import-page .import-sidebar-card > p:last-child .arrow-data { flex: 0 0 auto; margin: 0; padding: 0; font-size: 14px; }
+.import-page .import-sidebar-card > .import-privacy-note { display: flex; align-items: flex-start; gap: 7px; margin: 22px 0 0; }
+.import-page .import-sidebar-card > .import-privacy-note .arrow-data { flex: 0 0 auto; margin: 0; padding: 0; font-size: 14px; }
 
 @media (max-width: 900px) {
     .import-page .section-content { max-width: 100%; }

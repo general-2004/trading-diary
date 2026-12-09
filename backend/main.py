@@ -635,7 +635,7 @@ async def import_trades(file: UploadFile = File(...), db: Session = Depends(get_
             
         # 3. Декодируем с автоопределением кодировки
         decoded = None
-        for enc in ('utf-8', 'cp1251', 'latin-1'):
+        for enc in ('utf-8-sig', 'utf-8', 'cp1251', 'latin-1'):
             try:
                 decoded = content.decode(enc)
                 break
@@ -656,10 +656,22 @@ async def import_trades(file: UploadFile = File(...), db: Session = Depends(get_
                 continue
             trade_pair = row.get('pair') or row.get('Pair') or row.get('symbol') or row.get('Symbol') or row.get('market') or row.get('Market')
             trade_direction = row.get('direction') or row.get('Direction') or row.get('side') or row.get('Side')
+            raw_pnl = row.get('pnl') or row.get('PnL') or row.get('realized_pnl') or row.get('Realized PnL') or row.get('closed_pnl') or row.get('Closed PnL') or row.get('profit') or row.get('Profit')
+            if raw_pnl is None or not str(raw_pnl).strip():
+                raise HTTPException(status_code=400, detail="В каждой заполненной строке CSV укажите PnL.")
+            raw_trade_date = row.get('date') or row.get('Date') or row.get('closed_at') or row.get('Closed At') or row.get('timestamp') or row.get('Timestamp')
+            trade_date = None
+            if raw_trade_date:
+                try:
+                    trade_date = datetime.fromisoformat(str(raw_trade_date).strip().replace('Z', '+00:00'))
+                    if trade_date.tzinfo is not None:
+                        trade_date = trade_date.astimezone(timezone.utc).replace(tzinfo=None)
+                except ValueError as error:
+                    raise HTTPException(status_code=400, detail="Некорректная дата в CSV. Используйте YYYY-MM-DD или ISO формат.") from error
             try:
                 trade_entry = float(row.get('entry_price') or row.get('Entry Price') or row.get('avgEntryPrice') or 0)
                 trade_exit = float(row.get('exit_price') or row.get('Exit Price') or row.get('avgExitPrice') or 0)
-                trade_pnl = float(row.get('pnl') or row.get('PnL') or row.get('realized_pnl') or row.get('Realized PnL') or row.get('closed_pnl') or row.get('Closed PnL') or row.get('profit') or row.get('Profit') or 0)
+                trade_pnl = float(raw_pnl)
             except (TypeError, ValueError) as error:
                 raise HTTPException(status_code=400, detail="В CSV найдены некорректные числовые значения цены или PnL.") from error
             if not trade_pair:
@@ -673,6 +685,7 @@ async def import_trades(file: UploadFile = File(...), db: Session = Depends(get_
                 exit_price=trade_exit,
                 pnl=trade_pnl,
                 strategy=trade_strategy,
+                **({"date": trade_date} if trade_date else {}),
             ))
 
         if not imported_trades:

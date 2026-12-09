@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="../css/index.css?v=mobile-20261206-1">
+    <link rel="stylesheet" href="../css/index.css?v=csv-steps-20261209-1">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-thin-rounded/css/uicons-thin-rounded.css">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-bold-rounded/css/uicons-bold-rounded.css">
@@ -178,24 +178,27 @@
                             <div class="import-file-stage">
                                 <span class="green stage">1</span>
                                 <div class="import-file-stage-text">
-                                    <h2>Open your deal history</h2>
-                                    <p>On your exchange or on a website</p>
+                                    <h2>Download the CSV template</h2>
+                                    <p>Start by downloading this file.</p>
+                                    <div class="csv-template-download">
+                                        <button type="button" id="download-csv-template" class="csv-template-button">Download template</button>
+                                    </div>
                                 </div>
                             </div>
 
                             <div class="import-file-stage">
                                 <span class="green stage">2</span>
                                 <div class="import-file-stage-text">
-                                    <h2>Choose a period</h2>
-                                    <p>And export the data in CSV format</p>
+                                    <h2>Fill in your trades</h2>
+                                    <p>One trade per row. Pair and PnL are required. Date: YYYY-MM-DD. Other fields are optional.</p>
                                 </div>
                             </div>
 
                             <div class="import-file-stage">
                                 <span class="green stage">3</span>
                                 <div class="import-file-stage-text">
-                                    <h2>Import the file here</h2>
-                                    <p>We will track the file on our own</p>
+                                    <h2>Export your table as CSV</h2>
+                                    <p>Save your completed sheet as a CSV file, then import it here.</p>
                                 </div>
                             </div>
                             <hr>
@@ -206,7 +209,7 @@
                                 <h2 class="exchange-initial">BY</h2>
                                 <h2 class="exchange-initial">OKX</h2>
                             </div>
-                            <p><i class="fi fi-br-check arrow-data"></i>Your data is encrypted and is not shared with third parties</p>
+                            <p class="import-privacy-note"><i class="fi fi-br-check arrow-data"></i>Your data is encrypted and is not shared with third parties</p>
                         </div>
                     </div>
                 </div>
@@ -287,6 +290,6 @@
         </section>
     </div>
 
-    <script src="../js/index.js?v=strategy-repair-20261208-1"></script>
+    <script src="../js/index.js?v=strategy-final-20261209-3"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
         : '';
     const apiBase = String(window.TRADING_DIARY_API_URL || localApiFallback).replace(/\/$/, '');
     const nativeFetch = window.fetch.bind(window);
-    const appScript = new URL('./app.js?v=strategy-repair-20261208-1', document.currentScript.src).href;
+    const appScript = new URL('./app.js?v=strategy-final-20261209-3', document.currentScript.src).href;
     let activeUser = null;
     let authResolver;
     const authReady = new Promise((resolve) => { authResolver = resolve; });
@@ -171,6 +171,7 @@
         script.src = appScript;
         script.defer = false;
         script.addEventListener('load', () => {
+            window.migrateLegacyStrategyAssignments?.();
             document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
             window.dispatchEvent(new Event('load'));
         }, { once: true });
