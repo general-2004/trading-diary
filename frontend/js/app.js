@@ -261,8 +261,12 @@ const DATE_RANGE_OPTIONS = [
 ];
 
 function apiTradeKey(trade) {
-    const fallback = `${trade.exchange || ''}|${trade.pair || ''}|${trade.date || ''}|${trade.direction || ''}|${trade.pnl || 0}`;
+    const fallback = `${trade.exchange || ''}|${trade.pair || ''}|${trade.date || ''}|${trade.direction || ''}|${trade.entry_price ?? ''}|${trade.exit_price ?? ''}|${trade.pnl || 0}`;
     return trade.external_id || trade.id || trade.trade_id || fallback;
+}
+
+function legacyApiTradeKey(trade) {
+    return `${trade.exchange || ''}|${trade.pair || ''}|${trade.date || ''}|${trade.direction || ''}|${trade.pnl || 0}`;
 }
 
 function getDefaultDateRange() {
@@ -1002,6 +1006,8 @@ const SETTINGS_TRANSLATIONS = {
         'And export the data in CSV format': 'Экспортируйте данные в формате CSV', 'Import the file here': 'Загрузите файл сюда',
         'We will track the file on our own': 'Мы сами распознаем нужные столбцы', 'Acceptable exchanges': 'Поддерживаемые биржи',
         'Your data is encrypted and is not shared with third parties': 'Ваши данные зашифрованы и не передаются третьим лицам',
+        'Download TradeLog CSV template': 'Скачать CSV-шаблон TradeLog',
+        'One trade per row. Pair and PnL are required. Date: YYYY-MM-DD. Other fields are optional.': 'Одна сделка в строке. Обязательны Pair и PnL. Дата: ГГГГ-ММ-ДД. Остальные поля можно оставить пустыми.',
         'Last 7 Days': 'Последние 7 дней', 'Last 30 Days': 'Последние 30 дней', 'Last 90 Days': 'Последние 90 дней', 'All Time': 'За всё время',
         'Plans': 'Тарифы', 'YOUR TRADING JOURNAL': 'ВАШ ТОРГОВЫЙ ЖУРНАЛ', 'Turn every trade into a clearer strategy.': 'Превратите каждую сделку в понятную стратегию.',
         'Import your history to see your performance, spot patterns, and build better habits.': 'Импортируйте историю, чтобы увидеть результаты, найти закономерности и улучшить торговые привычки.',
@@ -1294,6 +1300,19 @@ document.addEventListener('DOMContentLoaded', () => {
         dropzone.addEventListener('click', () => fileInput.click());
         fileInput.addEventListener('change', handleFileSelect);
     }
+    document.getElementById('download-csv-template')?.addEventListener('click', () => {
+        const headers = ['Date', 'Pair', 'Direction', 'Entry Price', 'Exit Price', 'PnL', 'Strategy'];
+        const blankRow = headers.map(() => '""').join(',');
+        const csv = `\uFEFF${headers.join(',')}\r\n${Array.from({ length: 5 }, () => blankRow).join('\r\n')}`;
+        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'tradelog-csv-template.csv';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    });
 
     if (document.getElementById('total-pnl') || document.querySelector('.trade-data')) {
         loadStats();
@@ -1563,8 +1582,16 @@ function readTradeStrategyOverrides() {
 
 function applyTradeStrategyOverrides(trades) {
     const overrides = readTradeStrategyOverrides();
-    return (Array.isArray(trades) ? trades : []).map((trade) => {
-        const override = overrides[String(apiTradeKey(trade))];
+    const list = Array.isArray(trades) ? trades : [];
+    const legacyCounts = new Map();
+    list.forEach((trade) => {
+        const key = legacyApiTradeKey(trade);
+        legacyCounts.set(key, (legacyCounts.get(key) || 0) + 1);
+    });
+    return list.map((trade) => {
+        const stableKey = String(apiTradeKey(trade));
+        const legacyKey = legacyApiTradeKey(trade);
+        const override = overrides[stableKey] || (legacyCounts.get(legacyKey) === 1 ? overrides[legacyKey] : null);
         return override ? { ...trade, ...override } : trade;
     });
 }
@@ -1572,7 +1599,15 @@ function applyTradeStrategyOverrides(trades) {
 function readStrategyLibrary() {
     try {
         const value = JSON.parse(localStorage.getItem(STRATEGY_LIBRARY_KEY) || '[]');
-        return Array.isArray(value) ? value : [];
+        if (!Array.isArray(value)) return [];
+        const seen = new Set();
+        return value.filter((item) => {
+            const name = String(item?.name || '').trim();
+            const normalized = name.toLocaleLowerCase();
+            if (!name || seen.has(normalized)) return false;
+            seen.add(normalized);
+            return true;
+        });
     } catch { return []; }
 }
 
@@ -4279,11 +4314,33 @@ document.addEventListener('click', (event) => {
         const previous = migrateLegacyBybitTradeDirections(Array.isArray(window.apiExchangeTrades) ? window.apiExchangeTrades : []);
         const keyFor = apiTradeKey;
         const overrides = readTradeStrategyOverrides();
+        const incomingLegacyCounts = new Map();
+        incoming.forEach((trade) => {
+            const legacyKey = legacyApiTradeKey(trade);
+            incomingLegacyCounts.set(legacyKey, (incomingLegacyCounts.get(legacyKey) || 0) + 1);
+        });
+        const previousByLegacy = new Map();
+        previous.forEach((trade) => {
+            const legacyKey = legacyApiTradeKey(trade);
+            const matches = previousByLegacy.get(legacyKey) || [];
+            matches.push(trade);
+            previousByLegacy.set(legacyKey, matches);
+        });
         const byId = new Map(previous.map((trade) => [String(keyFor(trade)), trade]));
         incoming.forEach((trade) => {
             const key = String(keyFor(trade));
-            const prior = byId.get(key);
-            const override = overrides[key];
+            let prior = byId.get(key);
+            let priorKey = key;
+            const legacyKey = legacyApiTradeKey(trade);
+            if (!prior && incomingLegacyCounts.get(legacyKey) === 1) {
+                const legacyMatches = previousByLegacy.get(legacyKey) || [];
+                if (legacyMatches.length === 1) {
+                    prior = legacyMatches[0];
+                    priorKey = String(keyFor(prior));
+                    if (priorKey !== key) byId.delete(priorKey);
+                }
+            }
+            const override = overrides[key] || (incomingLegacyCounts.get(legacyKey) === 1 ? overrides[legacyKey] : null);
             const source = override ? { ...trade, ...override } : trade;
             const isCleared = Object.prototype.hasOwnProperty.call(source, 'strategy_cleared')
                 ? source.strategy_cleared === true

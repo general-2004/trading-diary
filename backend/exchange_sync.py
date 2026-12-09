@@ -367,11 +367,6 @@ async def fetch_bybit_open_positions(api_key: str, api_secret: str) -> List[Curr
     api_key, api_secret = api_key.strip(), api_secret.strip()
     recv_window = "10000"
     async with httpx.AsyncClient(timeout=httpx.Timeout(connect=5, read=10, write=5, pool=5)) as client:
-        time_resp = await client.get("https://api.bybit.com/v5/market/time")
-        if time_resp.status_code != 200:
-            raise HTTPException(status_code=502, detail="Unable to read Bybit server time")
-        server_ms = int(time_resp.json()["result"]["timeNano"]) // 1_000_000
-        time_offset_ms = server_ms - int(time.time() * 1000)
         cursor = None
         positions = []
         while True:
@@ -379,7 +374,11 @@ async def fetch_bybit_open_positions(api_key: str, api_secret: str) -> List[Curr
             if cursor:
                 params["cursor"] = cursor
             query = urlencode(sorted(params.items()))
-            timestamp = str(int(time.time() * 1000) + time_offset_ms)
+            # Bybit recommends a local NTP-synchronised UTC clock for signed
+            # requests. Avoid depending on the public time endpoint here: it
+            # can be unavailable from hosting providers while private API
+            # requests themselves remain reachable.
+            timestamp = str(int(time.time() * 1000))
             signature = hmac.new(api_secret.encode(), f"{timestamp}{api_key}{recv_window}{query}".encode(), hashlib.sha256).hexdigest()
             headers = {
                 "X-BAPI-API-KEY": api_key,
@@ -462,14 +461,9 @@ async def fetch_exchange_equity(payload: SyncRequest) -> float:
         api_key, api_secret = payload.api_key.strip(), payload.api_secret.strip()
         recv_window = "10000"
         async with httpx.AsyncClient(timeout=httpx.Timeout(connect=5, read=10, write=5, pool=5)) as client:
-            time_resp = await client.get("https://api.bybit.com/v5/market/time")
-            if time_resp.status_code != 200:
-                raise HTTPException(status_code=502, detail="Unable to read Bybit server time")
-            server_ms = int(time_resp.json()["result"]["timeNano"]) // 1_000_000
-            offset_ms = server_ms - int(time.time() * 1000)
             params = {"accountType": "UNIFIED"}
             query = urlencode(sorted(params.items()))
-            timestamp = str(int(time.time() * 1000) + offset_ms)
+            timestamp = str(int(time.time() * 1000))
             signature = hmac.new(api_secret.encode(), f"{timestamp}{api_key}{recv_window}{query}".encode(), hashlib.sha256).hexdigest()
             headers = {
                 "X-BAPI-API-KEY": api_key,
