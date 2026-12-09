@@ -269,6 +269,7 @@ function legacyApiTradeKey(trade) {
     return `${trade.exchange || ''}|${trade.pair || ''}|${trade.date || ''}|${trade.direction || ''}|${trade.pnl || 0}`;
 }
 
+<<<<<<< HEAD
 function dedupeApiTrades(trades) {
     const unique = new Map();
     (Array.isArray(trades) ? trades : []).forEach((trade) => {
@@ -297,6 +298,8 @@ function dedupeApiTrades(trades) {
     return Array.from(unique.values());
 }
 
+=======
+>>>>>>> d3bc38f9ffde37a5879f98e028b574804a006a53
 function getDefaultDateRange() {
     return PRO_STATE.isPro ? 'all' : '90d';
 }
@@ -1034,12 +1037,17 @@ const SETTINGS_TRANSLATIONS = {
         'And export the data in CSV format': 'Экспортируйте данные в формате CSV', 'Import the file here': 'Загрузите файл сюда',
         'We will track the file on our own': 'Мы сами распознаем нужные столбцы', 'Acceptable exchanges': 'Поддерживаемые биржи',
         'Your data is encrypted and is not shared with third parties': 'Ваши данные зашифрованы и не передаются третьим лицам',
+<<<<<<< HEAD
         'Download the CSV template': 'Скачайте CSV-шаблон', 'Start by downloading this file.': 'Сначала скачайте этот файл.',
         'Download template': 'Скачать шаблон',
         'One trade per row. Pair and PnL are required. Date: YYYY-MM-DD. Other fields are optional.': 'Одна сделка в строке. Обязательны Pair и PnL. Дата: ГГГГ-ММ-ДД. Остальные поля можно оставить пустыми.',
         'Fill in your trades': 'Заполните свои сделки',
         'Export your table as CSV': 'Сохраните таблицу в CSV',
         'Save your completed sheet as a CSV file, then import it here.': 'Сохраните заполненную таблицу в формате CSV и загрузите её сюда.',
+=======
+        'Download TradeLog CSV template': 'Скачать CSV-шаблон TradeLog',
+        'One trade per row. Pair and PnL are required. Date: YYYY-MM-DD. Other fields are optional.': 'Одна сделка в строке. Обязательны Pair и PnL. Дата: ГГГГ-ММ-ДД. Остальные поля можно оставить пустыми.',
+>>>>>>> d3bc38f9ffde37a5879f98e028b574804a006a53
         'Last 7 Days': 'Последние 7 дней', 'Last 30 Days': 'Последние 30 дней', 'Last 90 Days': 'Последние 90 дней', 'All Time': 'За всё время',
         'Plans': 'Тарифы', 'YOUR TRADING JOURNAL': 'ВАШ ТОРГОВЫЙ ЖУРНАЛ', 'Turn every trade into a clearer strategy.': 'Превратите каждую сделку в понятную стратегию.',
         'Import your history to see your performance, spot patterns, and build better habits.': 'Импортируйте историю, чтобы увидеть результаты, найти закономерности и улучшить торговые привычки.',
