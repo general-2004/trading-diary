@@ -4,11 +4,7 @@
         : '';
     const apiBase = String(window.TRADING_DIARY_API_URL || localApiFallback).replace(/\/$/, '');
     const nativeFetch = window.fetch.bind(window);
-<<<<<<< HEAD
     const appScript = new URL('./app.js?v=strategy-final-20261209-3', document.currentScript.src).href;
-=======
-    const appScript = new URL('./app.js?v=strategy-csv-fix-20261209-1', document.currentScript.src).href;
->>>>>>> d3bc38f9ffde37a5879f98e028b574804a006a53
     let activeUser = null;
     let authResolver;
     const authReady = new Promise((resolve) => { authResolver = resolve; });
