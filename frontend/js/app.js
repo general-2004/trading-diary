@@ -1706,9 +1706,39 @@ function resolveStrategyTradeKey(tradeKey) {
     return legacyMatches.size === 1 ? legacyMatches.keys().next().value : requested;
 }
 
-function assignStrategyToTrade(tradeKey, strategy, image) {
+function findStoredTradeByStrategyKey(tradeKey) {
+    const targetKey = String(tradeKey || '');
+    return (Array.isArray(allTradesCache) ? allTradesCache : []).find((trade) =>
+        !trade.external_id && trade.id !== undefined && String(apiTradeKey(trade)) === targetKey
+    ) || null;
+}
+
+async function persistStoredTradeStrategy(trade, strategyName) {
+    const response = await fetch(`${API_BASE_URL}/api/trades/${encodeURIComponent(String(trade.id))}/strategy`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ strategy: strategyName || '' })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.detail || `Could not save strategy (HTTP ${response.status})`);
+    return data;
+}
+
+async function assignStrategyToTrade(tradeKey, strategy, image) {
     if (!strategy || !tradeKey) return false;
     const resolvedTradeKey = resolveStrategyTradeKey(tradeKey);
+    const apiTrades = Array.isArray(window.apiExchangeTrades) ? window.apiExchangeTrades : [];
+    const apiIndex = apiTrades.findIndex((trade) => String(apiTradeKey(trade)) === resolvedTradeKey);
+    const storedTrade = apiIndex < 0 ? findStoredTradeByStrategyKey(resolvedTradeKey) : null;
+    if (storedTrade) {
+        try {
+            await persistStoredTradeStrategy(storedTrade, strategy.name);
+        } catch (error) {
+            console.error('Could not persist imported trade strategy:', error);
+            return false;
+        }
+    }
+
     const overrides = readTradeStrategyOverrides();
     const existing = overrides[resolvedTradeKey] || {};
     overrides[resolvedTradeKey] = {
@@ -1721,14 +1751,12 @@ function assignStrategyToTrade(tradeKey, strategy, image) {
     // Keep an alias for the key used by the rendered row. Older cached API
     // trade rows can still carry a legacy key until the next successful sync.
     if (resolvedTradeKey !== String(tradeKey)) overrides[String(tradeKey)] = overrides[resolvedTradeKey];
-    let overrideSaved = false;
+    let overrideSaved = Boolean(storedTrade);
     try {
         localStorage.setItem(TRADE_STRATEGY_OVERRIDES_KEY, JSON.stringify(overrides));
         overrideSaved = true;
     } catch {}
 
-    const apiTrades = Array.isArray(window.apiExchangeTrades) ? window.apiExchangeTrades : [];
-    const apiIndex = apiTrades.findIndex((trade) => String(apiTradeKey(trade)) === resolvedTradeKey);
     if (window.hasActiveApiTrades) {
         if (apiIndex < 0) {
             // The row may have been rendered from a stale cached API response.
@@ -1771,19 +1799,29 @@ function assignStrategyToTrade(tradeKey, strategy, image) {
     return overrideSaved;
 }
 
-function clearStrategyFromTrade(tradeKey) {
+async function clearStrategyFromTrade(tradeKey) {
     if (!tradeKey) return;
     const resolvedTradeKey = resolveStrategyTradeKey(tradeKey);
+    const apiTrades = Array.isArray(window.apiExchangeTrades) ? window.apiExchangeTrades : [];
+    const apiIndex = apiTrades.findIndex((trade) => String(apiTradeKey(trade)) === resolvedTradeKey);
+    const storedTrade = apiIndex < 0 ? findStoredTradeByStrategyKey(resolvedTradeKey) : null;
+    if (storedTrade) {
+        try {
+            await persistStoredTradeStrategy(storedTrade, '');
+        } catch (error) {
+            console.error('Could not clear imported trade strategy:', error);
+            return false;
+        }
+    }
+
     const overrides = readTradeStrategyOverrides();
     overrides[resolvedTradeKey] = { ...(overrides[resolvedTradeKey] || {}), strategy: '', strategy_id: '', strategy_image: '', strategy_cleared: true };
     if (resolvedTradeKey !== String(tradeKey)) overrides[String(tradeKey)] = overrides[resolvedTradeKey];
     try { localStorage.setItem(TRADE_STRATEGY_OVERRIDES_KEY, JSON.stringify(overrides)); } catch {}
 
-    const apiTrades = Array.isArray(window.apiExchangeTrades) ? window.apiExchangeTrades : [];
-    const apiIndex = apiTrades.findIndex((trade) => String(apiTradeKey(trade)) === resolvedTradeKey);
     if (window.hasActiveApiTrades && apiIndex < 0) {
         refreshVisibleTradeStrategy(tradeKey);
-        return;
+        return true;
     }
     if (window.hasActiveApiTrades) {
         const updated = [...apiTrades];
@@ -1795,7 +1833,7 @@ function clearStrategyFromTrade(tradeKey) {
         else if (typeof window.renderApiTradesTable === 'function') window.renderApiTradesTable();
         refreshVisibleTradeStrategy(tradeKey);
         if (resolvedTradeKey !== String(tradeKey)) refreshVisibleTradeStrategy(resolvedTradeKey);
-        return;
+        return true;
     }
 
     allTradesCache = allTradesCache.map((trade) => String(apiTradeKey(trade)) === resolvedTradeKey
@@ -1808,6 +1846,7 @@ function clearStrategyFromTrade(tradeKey) {
     if (typeof loadStats === 'function') loadStats();
     refreshVisibleTradeStrategy(tradeKey);
     if (resolvedTradeKey !== String(tradeKey)) refreshVisibleTradeStrategy(resolvedTradeKey);
+    return true;
 }
 
 window.migrateLegacyStrategyAssignments = () => {
@@ -2052,7 +2091,14 @@ function initStrategyManager() {
             const action = menuAction.dataset.strategyMenuAction;
             closeStrategyActionsMenu();
             if (action === 'edit' && tradeKey) open(tradeKey, true);
-            if (action === 'remove' && tradeKey) clearStrategyFromTrade(tradeKey);
+            if (action === 'remove' && tradeKey) {
+                clearStrategyFromTrade(tradeKey).then((cleared) => {
+                    if (cleared === false) {
+                        open(tradeKey, true);
+                        setStatus('Could not remove the strategy. Please try again.', true);
+                    }
+                });
+            }
             return;
         }
         const strategyActionsButton = event.target.closest('[data-edit-strategy-for-trade]');
@@ -2123,7 +2169,7 @@ function initStrategyManager() {
         setStatus('Image removed. Save to apply the change.');
     });
 
-    saveButton?.addEventListener('click', (event) => {
+    saveButton?.addEventListener('click', async (event) => {
         if (saveButton.disabled) return;
         event.stopImmediatePropagation();
         saveButton.disabled = true;
@@ -2133,7 +2179,12 @@ function initStrategyManager() {
             return;
         }
         if (!selectedPreset) {
-            clearStrategyFromTrade(targetTradeKey);
+            const cleared = await clearStrategyFromTrade(targetTradeKey);
+            if (cleared === false) {
+                setStatus('Could not remove the strategy. Please try again.', true);
+                saveButton.disabled = false;
+                return;
+            }
             closeAfterSave('Strategy removed from this trade.');
             return;
         }
@@ -2148,7 +2199,7 @@ function initStrategyManager() {
                 console.warn('Could not update the strategy library cache:', error);
             }
         }
-        const assigned = assignStrategyToTrade(targetTradeKey, strategy, imageTouched ? selectedImage : undefined);
+        const assigned = await assignStrategyToTrade(targetTradeKey, strategy, imageTouched ? selectedImage : undefined);
         if (!assigned) {
             setStatus('Could not save the strategy for this trade. Reload the page and try again.', true);
             saveButton.disabled = false;

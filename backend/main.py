@@ -73,6 +73,9 @@ class PriceAlertProgressPayload(BaseModel):
     next_price: float = Field(gt=0)
     last_price: Optional[float] = None
 
+class TradeStrategyPayload(BaseModel):
+    strategy: str = Field(default='', max_length=120)
+
 def _password_hash(password: str, salt: bytes | None = None) -> str:
     salt = salt or secrets.token_bytes(16)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 310_000)
@@ -772,6 +775,23 @@ def get_chart_data(db: Session = Depends(get_db), user: User = Depends(get_curre
 def get_trades(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     trades = db.query(TradeModel).filter(TradeModel.user_id == user.id).all()
     return trades
+
+@app.patch("/api/trades/{trade_id}/strategy")
+def update_trade_strategy(
+    trade_id: int,
+    payload: TradeStrategyPayload,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    trade = db.query(TradeModel).filter(
+        TradeModel.id == trade_id,
+        TradeModel.user_id == user.id,
+    ).first()
+    if not trade:
+        raise HTTPException(status_code=404, detail="Trade not found")
+    trade.strategy = payload.strategy.strip() or None
+    db.commit()
+    return {"id": trade.id, "strategy": trade.strategy or ''}
 
 @app.post("/api/trades/import")
 async def import_trades(file: UploadFile = File(...), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
