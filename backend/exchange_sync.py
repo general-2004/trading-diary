@@ -47,6 +47,14 @@ def _exchange_json(response: httpx.Response, exchange: str):
     try:
         return response.json()
     except ValueError as exc:
+        if exchange.lower() == "bybit" and response.status_code == 403:
+            raise HTTPException(
+                status_code=502,
+                detail=(
+                    "Bybit blocked the server request with HTTP 403. The TradeLog Render service currently runs in Oregon (US); "
+                    "move the backend to a region supported for your Bybit account, then sync again."
+                ),
+            ) from exc
         raise HTTPException(
             status_code=502,
             detail=f"{exchange} returned a non-JSON response (HTTP {response.status_code}). Try syncing again shortly.",

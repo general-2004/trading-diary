@@ -38,10 +38,10 @@
                 <input id="connection-name-input" type="text" placeholder="My Binance account">
 
                 <label for="api-key">API Key</label>
-                <input id="api-key" type="text" placeholder="Enter a demo API key">
+                <input id="api-key" type="password" placeholder="Enter your API key" autocomplete="off">
 
                 <label for="api-secret">API Secret</label>
-                <input id="api-secret" type="text" placeholder="Enter a demo API secret">
+                <input id="api-secret" type="password" placeholder="Enter your API secret" autocomplete="off">
 
                 <div class="security-card">
                     <div class="security-card-icon">
@@ -57,7 +57,7 @@
                         <p>Open, "your exchange name" api &rarr; Create an API key &rarr; Create API(new key). Select read-only access and disable trading and withdrawals.</p>
                         <button type="button" class="api-guide-dismiss" data-close-api-guide>Close</button>
                     </div>
-                    <p>Design preview only. Use dummy credentials. Nothing is sent or saved.</p>
+                    <p>Credentials are sent to the TradeLog server for this sync and are not saved. Use read-only permissions; keep trading and withdrawals disabled.</p>
                     <hr>
                     <div class="api-modal-footer">
                         <button type="button" class="api-btn-cancel" onclick="closeModal()">Cancel</button>
@@ -290,6 +290,6 @@
         </section>
     </div>
 
-    <script src="../js/index.js?v=strategy-key-resolve-20261210-3"></script>
+    <script src="../js/index.js?v=strategy-key-resolve-20261210-4"></script>
 </body>
 </html>
