@@ -1646,6 +1646,46 @@ function readStrategyLibrary() {
     } catch { return []; }
 }
 
+function refreshVisibleTradeStrategy(tradeKey, strategyName = '') {
+    const encodedKey = encodeURIComponent(String(tradeKey));
+    document.querySelectorAll('.trade-strategy-cell').forEach((cell) => {
+        const row = cell.closest('tr');
+        const existingButton = cell.querySelector('[data-add-strategy-for-trade], [data-view-strategy]');
+        const existingKey = existingButton?.dataset.addStrategyForTrade || existingButton?.dataset.strategyTrade;
+        if (!row || !existingButton || existingKey !== encodedKey) return;
+
+        const strategyButton = document.createElement('button');
+        if (strategyName) {
+            strategyButton.className = 'trade-strategy-tag';
+            strategyButton.type = 'button';
+            strategyButton.dataset.viewStrategy = encodeURIComponent(strategyName);
+            strategyButton.dataset.strategyTrade = encodedKey;
+            strategyButton.textContent = strategyName;
+        } else {
+            strategyButton.className = 'trade-strategy-button';
+            strategyButton.type = 'button';
+            strategyButton.dataset.addStrategyForTrade = encodedKey;
+            strategyButton.textContent = '+ Add Strategy';
+        }
+        cell.replaceChildren(strategyButton);
+
+        const actionCell = row.querySelector('.trade-action-cell');
+        if (actionCell) {
+            actionCell.replaceChildren();
+            if (strategyName) {
+                const actionButton = document.createElement('button');
+                actionButton.className = 'trade-action-button';
+                actionButton.type = 'button';
+                actionButton.setAttribute('aria-label', 'Strategy actions');
+                actionButton.setAttribute('aria-haspopup', 'menu');
+                actionButton.dataset.editStrategyForTrade = encodedKey;
+                actionButton.textContent = '•••';
+                actionCell.append(actionButton);
+            }
+        }
+    });
+}
+
 function assignStrategyToTrade(tradeKey, strategy, image) {
     if (!strategy || !tradeKey) return false;
     const overrides = readTradeStrategyOverrides();
@@ -1677,6 +1717,7 @@ function assignStrategyToTrade(tradeKey, strategy, image) {
         saveActiveTradeSource('api');
         if (typeof window.renderApiTradesForRange === 'function') window.renderApiTradesForRange();
         else if (typeof window.renderApiTradesTable === 'function') window.renderApiTradesTable();
+        refreshVisibleTradeStrategy(tradeKey, strategy.name);
         return overrideSaved;
     }
 
@@ -1690,6 +1731,7 @@ function assignStrategyToTrade(tradeKey, strategy, image) {
         : trade);
     loadTrades();
     if (typeof loadStats === 'function') loadStats();
+    refreshVisibleTradeStrategy(tradeKey, strategy.name);
     return overrideSaved;
 }
 
@@ -1709,6 +1751,7 @@ function clearStrategyFromTrade(tradeKey) {
         saveActiveTradeSource('api');
         if (typeof window.renderApiTradesForRange === 'function') window.renderApiTradesForRange();
         else if (typeof window.renderApiTradesTable === 'function') window.renderApiTradesTable();
+        refreshVisibleTradeStrategy(tradeKey);
         return;
     }
 
@@ -1720,6 +1763,7 @@ function clearStrategyFromTrade(tradeKey) {
         : trade);
     loadTrades();
     if (typeof loadStats === 'function') loadStats();
+    refreshVisibleTradeStrategy(tradeKey);
 }
 
 window.migrateLegacyStrategyAssignments = () => {
