@@ -1858,6 +1858,29 @@ function initStrategyManager() {
     const status = document.getElementById('strategy-manager-status');
     const saveButton = document.getElementById('save-strategy-button');
     let targetTradeKey = '';
+    let activeStrategyActionKey = '';
+    let strategyActionsMenu = document.getElementById('trade-strategy-actions-menu');
+    if (!strategyActionsMenu) {
+        strategyActionsMenu = document.createElement('div');
+        strategyActionsMenu.id = 'trade-strategy-actions-menu';
+        strategyActionsMenu.className = 'trade-strategy-actions-menu';
+        strategyActionsMenu.setAttribute('role', 'menu');
+        strategyActionsMenu.hidden = true;
+        strategyActionsMenu.innerHTML = '<button type="button" role="menuitem" data-strategy-menu-action="edit">Edit strategy</button><button type="button" role="menuitem" data-strategy-menu-action="remove">Remove strategy</button>';
+        document.body.append(strategyActionsMenu);
+    }
+    const closeStrategyActionsMenu = () => {
+        strategyActionsMenu.hidden = true;
+        activeStrategyActionKey = '';
+    };
+    const openStrategyActionsMenu = (button, tradeKey) => {
+        if (!button || !tradeKey) return;
+        const rect = button.getBoundingClientRect();
+        activeStrategyActionKey = tradeKey;
+        strategyActionsMenu.hidden = false;
+        strategyActionsMenu.style.top = `${Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - strategyActionsMenu.offsetHeight - 8))}px`;
+        strategyActionsMenu.style.left = `${Math.max(8, Math.min(rect.right - strategyActionsMenu.offsetWidth, window.innerWidth - strategyActionsMenu.offsetWidth - 8))}px`;
+    };
 
     const setStatus = (message, isError = false) => {
         if (!status) return;
@@ -1923,12 +1946,29 @@ function initStrategyManager() {
     window.refreshStrategyManagerUI();
 
     document.addEventListener('click', (event) => {
+        const menuAction = event.target.closest('[data-strategy-menu-action]');
+        if (menuAction && strategyActionsMenu.contains(menuAction)) {
+            event.preventDefault();
+            const tradeKey = activeStrategyActionKey;
+            const action = menuAction.dataset.strategyMenuAction;
+            closeStrategyActionsMenu();
+            if (action === 'edit' && tradeKey) open(tradeKey, true);
+            if (action === 'remove' && tradeKey) clearStrategyFromTrade(tradeKey);
+            return;
+        }
         const strategyActionsButton = event.target.closest('[data-edit-strategy-for-trade]');
         if (strategyActionsButton) {
             event.preventDefault();
-            open(decodeURIComponent(strategyActionsButton.dataset.editStrategyForTrade || ''), true);
+            event.stopPropagation();
+            const tradeKey = decodeURIComponent(strategyActionsButton.dataset.editStrategyForTrade || '');
+            if (strategyActionsMenu.hidden || activeStrategyActionKey !== tradeKey) {
+                openStrategyActionsMenu(strategyActionsButton, tradeKey);
+            } else {
+                closeStrategyActionsMenu();
+            }
             return;
         }
+        if (!strategyActionsMenu.hidden && !strategyActionsMenu.contains(event.target)) closeStrategyActionsMenu();
         const viewStrategyButton = event.target.closest('[data-view-strategy]');
         if (viewStrategyButton) {
             event.preventDefault();
@@ -2498,6 +2538,9 @@ const PRICE_ALERTS_KEY = 'tradelog_price_alerts_v1';
 const ACCOUNT_UI_SYNC_KEY = 'tradelog_account_ui_sync_v1';
 const ACCOUNT_UI_QUEUE_KEY = 'tradelog_account_ui_queue_v1';
 let accountUiSyncActive = false;
+let accountUiQueueFlushPromise = null;
+let accountUiSyncError = '';
+let priceAlertPollError = '';
 
 function readLocalList(key) {
     try {
@@ -2511,27 +2554,36 @@ function saveLocalList(key, items) {
 }
 
 async function flushAccountUiQueue() {
-    const queue = readLocalList(ACCOUNT_UI_QUEUE_KEY);
-    while (queue.length) {
-        const action = queue[0];
-        const response = await fetch(`${API_BASE_URL}${action.path}`, {
-            method: action.method,
-            headers: action.body ? { 'Content-Type': 'application/json' } : undefined,
-            body: action.body ? JSON.stringify(action.body) : undefined
-        });
-        if (!response.ok && !(response.status === 404 && action.method === 'PATCH')) {
-            throw new Error(`Account sync failed (HTTP ${response.status})`);
+    if (accountUiQueueFlushPromise) return accountUiQueueFlushPromise;
+    accountUiQueueFlushPromise = (async () => {
+        while (true) {
+            const queue = readLocalList(ACCOUNT_UI_QUEUE_KEY);
+            if (!queue.length) break;
+            const action = queue[0];
+            const response = await fetch(`${API_BASE_URL}${action.path}`, {
+                method: action.method,
+                headers: action.body ? { 'Content-Type': 'application/json' } : undefined,
+                body: action.body ? JSON.stringify(action.body) : undefined
+            });
+            if (!response.ok && !(response.status === 404 && action.method === 'PATCH')) {
+                throw new Error(`Account sync failed (HTTP ${response.status})`);
+            }
+            queue.shift();
+            saveLocalList(ACCOUNT_UI_QUEUE_KEY, queue);
         }
-        queue.shift();
-        saveLocalList(ACCOUNT_UI_QUEUE_KEY, queue);
-    }
+    })().finally(() => { accountUiQueueFlushPromise = null; });
+    return accountUiQueueFlushPromise;
 }
 
 function persistAccountUiChange(method, path, body) {
     const queue = readLocalList(ACCOUNT_UI_QUEUE_KEY);
     queue.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, method, path, body: body || null });
     saveLocalList(ACCOUNT_UI_QUEUE_KEY, queue);
-    flushAccountUiQueue().catch(error => console.debug('Account notification sync is queued:', error.message));
+    flushAccountUiQueue().catch(error => {
+        accountUiSyncError = error.message;
+        window.dispatchEvent(new CustomEvent('tradelog:account-ui-sync-error', { detail: error.message }));
+        console.debug('Account notification sync is queued:', error.message);
+    });
 }
 
 async function synchronizeAccountUiState() {
@@ -2583,9 +2635,12 @@ async function synchronizeAccountUiState() {
 
         saveLocalList(APP_NOTIFICATIONS_KEY, notifications);
         saveLocalList(PRICE_ALERTS_KEY, alerts);
+        accountUiSyncError = '';
         refreshNotificationBell();
         window.dispatchEvent(new CustomEvent('tradelog:notifications-updated'));
     } catch (error) {
+        accountUiSyncError = error.message;
+        window.dispatchEvent(new CustomEvent('tradelog:account-ui-sync-error', { detail: error.message }));
         console.debug('Account notifications are temporarily unavailable:', error.message);
     } finally {
         accountUiSyncActive = false;
@@ -2719,6 +2774,8 @@ function setupBellButton() {
                     <label>${russian ? 'Шаг' : 'Step'}<input name="step" type="number" min="0.00000001" step="any" required value="1000"></label>
                     <button type="submit">${russian ? 'Добавить' : 'Add alert'}</button>
                 </form>
+                ${accountUiSyncError ? `<p class="price-alert-status is-error" data-price-alert-status role="status">${russian ? 'Не удалось синхронизировать с аккаунтом. Проверь интернет и попробуй снова.' : 'Account sync failed. Check your connection and try again.'}</p>` : ''}
+                ${priceAlertPollError ? `<p class="price-alert-status is-error" data-price-alert-status role="status">${escapePositionText(priceAlertPollError)}</p>` : ''}
                 <div class="price-alert-list">${alertRows}</div>
             </section>`;
         const symbolInput = bellPopover.querySelector('[name="symbol"]');
@@ -2839,10 +2896,11 @@ function setupBellButton() {
             for (const [exchange, symbols] of groups) {
                 const query = new URLSearchParams({ exchange, symbols: [...symbols].join(',') });
                 const response = await fetch(`${API_BASE_URL}/api/market/prices?${query}`);
-                if (!response.ok) continue;
-                const data = await response.json();
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.detail || `Market price request failed (HTTP ${response.status})`);
                 const prices = data?.prices || {};
                 let changed = false;
+                const missingSymbols = [];
                 // A different open app tab may have crossed this same level
                 // while this request was in flight; always advance the latest
                 // persisted alert state before evaluating thresholds.
@@ -2850,7 +2908,10 @@ function setupBellButton() {
                 for (const alert of currentAlerts) {
                     if ((alert.exchange || 'bybit') !== exchange) continue;
                     const price = Number(prices[alert.symbol]);
-                    if (!(price > 0)) continue;
+                    if (!(price > 0)) {
+                        missingSymbols.push(alert.symbol);
+                        continue;
+                    }
                     const previous = Number(alert.lastPrice);
                     let threshold = Number(alert.nextPrice);
                     let crossings = 0;
@@ -2874,6 +2935,9 @@ function setupBellButton() {
                     alert.lastPrice = price;
                     changed = true;
                 }
+                priceAlertPollError = missingSymbols.length
+                    ? `${getUserPrefs().language === 'ru' ? 'Биржа не вернула цену для:' : 'No live price returned for:'} ${[...new Set(missingSymbols)].join(', ')}`
+                    : '';
                 if (changed) {
                     try { localStorage.setItem(PRICE_ALERTS_KEY, JSON.stringify(currentAlerts)); } catch {}
                     currentAlerts.filter(alert => (alert.exchange || 'bybit') === exchange && Number.isFinite(Number(alert.lastPrice))).forEach(alert => {
@@ -2885,6 +2949,7 @@ function setupBellButton() {
                 }
             }
         } catch (error) {
+            priceAlertPollError = `${getUserPrefs().language === 'ru' ? 'Не удалось проверить цены:' : 'Could not check market prices:'} ${error.message}`;
             console.debug('Price alerts are temporarily unavailable:', error.message);
         } finally {
             priceAlertPollActive = false;
@@ -2896,6 +2961,9 @@ function setupBellButton() {
     synchronizeAccountUiState();
     window.addEventListener('focus', synchronizeAccountUiState);
     window.setInterval(synchronizeAccountUiState, 30_000);
+    window.addEventListener('tradelog:account-ui-sync-error', () => {
+        if (bellPopover && !bellPopover.hidden) renderBellPopover();
+    });
     document.addEventListener('click', event => {
         if (!bellPopover || bellPopover.hidden) return;
         if (bellPopover.contains(event.target) || event.target.closest?.('.notification-button')) return;
@@ -2936,31 +3004,27 @@ function setupBellButton() {
                         persistAccountUiChange('DELETE', `/api/price-alerts/${encodeURIComponent(remove.dataset.removePriceAlert)}`);
                         renderBellPopover();
                     }
-                    const form = event.target.closest('.price-alert-form');
-                    if (form && event.target.type === 'submit') {
-                        event.preventDefault();
-                        const values = new FormData(form);
-                        const base = String(values.get('symbol') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(USDT|USD)$/, '');
-                        const target = Number(values.get('target'));
-                        const step = Number(values.get('step'));
-                        if (!base || !(target > 0) || !(step > 0)) return;
-                        const next = readLocalList(PRICE_ALERTS_KEY);
-                        const alert = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, symbol: `${base}USDT`, direction: values.get('direction') === 'above' ? 'above' : 'below', nextPrice: target, step, exchange: 'bybit', lastPrice: null };
-                        next.push(alert);
-                        try { localStorage.setItem(PRICE_ALERTS_KEY, JSON.stringify(next)); } catch {}
-                        persistAccountUiChange('POST', '/api/price-alerts', {
-                            id: alert.id, symbol: alert.symbol, direction: alert.direction,
-                            next_price: alert.nextPrice, step: alert.step, exchange: alert.exchange,
-                            last_price: alert.lastPrice
-                        });
-                        renderBellPopover();
-                        pollPriceAlerts();
-                    }
                 });
                 bellPopover.addEventListener('submit', event => {
                     if (!event.target.matches('.price-alert-form')) return;
                     event.preventDefault();
-                    event.target.querySelector('button[type="submit"]')?.click();
+                    const form = event.target;
+                    const values = new FormData(form);
+                    const base = String(values.get('symbol') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(USDT|USD)$/, '');
+                    const target = Number(values.get('target'));
+                    const step = Number(values.get('step'));
+                    if (!base || !(target > 0) || !(step > 0)) return;
+                    const next = readLocalList(PRICE_ALERTS_KEY);
+                    const alert = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, symbol: `${base}USDT`, direction: values.get('direction') === 'above' ? 'above' : 'below', nextPrice: target, step, exchange: 'bybit', lastPrice: null };
+                    next.push(alert);
+                    saveLocalList(PRICE_ALERTS_KEY, next);
+                    persistAccountUiChange('POST', '/api/price-alerts', {
+                        id: alert.id, symbol: alert.symbol, direction: alert.direction,
+                        next_price: alert.nextPrice, step: alert.step, exchange: alert.exchange,
+                        last_price: alert.lastPrice
+                    });
+                    renderBellPopover();
+                    pollPriceAlerts();
                 });
             }
             activeBellButton = btn;

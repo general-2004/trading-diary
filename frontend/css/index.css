@@ -3080,6 +3080,33 @@ hr {
 
 .trade-action-cell { width: 48px; text-align: center; }
 
+.trade-strategy-actions-menu {
+    position: fixed;
+    z-index: 1200;
+    display: grid;
+    min-width: 154px;
+    padding: 5px;
+    border: 1px solid #303941;
+    border-radius: 9px;
+    background: #151b20;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .38);
+}
+.trade-strategy-actions-menu[hidden] { display: none !important; }
+.trade-strategy-actions-menu button {
+    width: 100%;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #d7e0e6;
+    text-align: left;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+.trade-strategy-actions-menu button:hover { background: #202a31; color: #5CE1A6; }
+.trade-strategy-actions-menu button[data-strategy-menu-action="remove"]:hover { color: #f87171; }
+
 .trade-action-button {
     width: 28px;
     height: 28px;
@@ -4647,6 +4674,8 @@ html, body, .dashboard-container, .main { background: #0B0E11; }
 .price-alert-form input:focus,
 .price-alert-form select:focus { border-color: #42cfa1; }
 .price-alert-form button { min-height: 32px; padding: 0 9px; border: 1px solid #5ce1a6; border-radius: 6px; background: #5ce1a6; color: #07140f; font-size: 10px; font-weight: 700; cursor: pointer; }
+.price-alert-status { margin: 8px 0 0; color: #91a0aa; font-size: 10px; line-height: 1.4; }
+.price-alert-status.is-error { color: #ffb454; }
 .price-alert-list { display: grid; gap: 5px; margin-top: 9px; }
 .price-alert-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 8px; border: 1px solid rgba(255,255,255,.07); border-radius: 7px; background: rgba(255,255,255,.02); }
 .price-alert-row > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
