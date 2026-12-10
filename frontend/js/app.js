@@ -1647,24 +1647,25 @@ function readStrategyLibrary() {
 }
 
 function refreshVisibleTradeStrategy(tradeKey, strategyName = '') {
-    const encodedKey = encodeURIComponent(String(tradeKey));
+    const encodedKeys = new Set([String(tradeKey), encodeURIComponent(String(tradeKey))]);
     document.querySelectorAll('.trade-strategy-cell').forEach((cell) => {
         const row = cell.closest('tr');
         const existingButton = cell.querySelector('[data-add-strategy-for-trade], [data-view-strategy]');
         const existingKey = existingButton?.dataset.addStrategyForTrade || existingButton?.dataset.strategyTrade;
-        if (!row || !existingButton || existingKey !== encodedKey) return;
+        if (!row || !existingButton || !encodedKeys.has(existingKey)) return;
+        const rowKey = existingKey;
 
         const strategyButton = document.createElement('button');
         if (strategyName) {
             strategyButton.className = 'trade-strategy-tag';
             strategyButton.type = 'button';
             strategyButton.dataset.viewStrategy = encodeURIComponent(strategyName);
-            strategyButton.dataset.strategyTrade = encodedKey;
+            strategyButton.dataset.strategyTrade = rowKey;
             strategyButton.textContent = strategyName;
         } else {
             strategyButton.className = 'trade-strategy-button';
             strategyButton.type = 'button';
-            strategyButton.dataset.addStrategyForTrade = encodedKey;
+            strategyButton.dataset.addStrategyForTrade = rowKey;
             strategyButton.textContent = '+ Add Strategy';
         }
         cell.replaceChildren(strategyButton);
@@ -1678,7 +1679,7 @@ function refreshVisibleTradeStrategy(tradeKey, strategyName = '') {
                 actionButton.type = 'button';
                 actionButton.setAttribute('aria-label', 'Strategy actions');
                 actionButton.setAttribute('aria-haspopup', 'menu');
-                actionButton.dataset.editStrategyForTrade = encodedKey;
+                actionButton.dataset.editStrategyForTrade = rowKey;
                 actionButton.textContent = '•••';
                 actionCell.append(actionButton);
             }
@@ -1686,17 +1687,36 @@ function refreshVisibleTradeStrategy(tradeKey, strategyName = '') {
     });
 }
 
+function resolveStrategyTradeKey(tradeKey) {
+    const requested = String(tradeKey || '');
+    const apiTrades = Array.isArray(window.apiExchangeTrades) ? window.apiExchangeTrades : [];
+    const allTrades = [...apiTrades, ...(Array.isArray(allTradesCache) ? allTradesCache : [])];
+    const exact = allTrades.find((trade) => String(apiTradeKey(trade)) === requested);
+    if (exact) return String(apiTradeKey(exact));
+
+    const legacyMatches = new Map();
+    allTrades.forEach((trade) => {
+        const candidate = String(apiTradeKey(trade));
+        if (legacyApiTradeKey(trade) === requested) legacyMatches.set(candidate, trade);
+    });
+    return legacyMatches.size === 1 ? legacyMatches.keys().next().value : requested;
+}
+
 function assignStrategyToTrade(tradeKey, strategy, image) {
     if (!strategy || !tradeKey) return false;
+    const resolvedTradeKey = resolveStrategyTradeKey(tradeKey);
     const overrides = readTradeStrategyOverrides();
-    const existing = overrides[tradeKey] || {};
-    overrides[tradeKey] = {
+    const existing = overrides[resolvedTradeKey] || {};
+    overrides[resolvedTradeKey] = {
         ...existing,
         strategy: strategy.name,
         strategy_id: strategy.id,
         strategy_cleared: false,
         ...(image === undefined ? {} : { strategy_image: image })
     };
+    // Keep an alias for the key used by the rendered row. Older cached API
+    // trade rows can still carry a legacy key until the next successful sync.
+    if (resolvedTradeKey !== String(tradeKey)) overrides[String(tradeKey)] = overrides[resolvedTradeKey];
     let overrideSaved = false;
     try {
         localStorage.setItem(TRADE_STRATEGY_OVERRIDES_KEY, JSON.stringify(overrides));
@@ -1704,11 +1724,17 @@ function assignStrategyToTrade(tradeKey, strategy, image) {
     } catch {}
 
     const apiTrades = Array.isArray(window.apiExchangeTrades) ? window.apiExchangeTrades : [];
-    const apiIndex = apiTrades.findIndex((trade) => String(apiTradeKey(trade)) === tradeKey);
+    const apiIndex = apiTrades.findIndex((trade) => String(apiTradeKey(trade)) === resolvedTradeKey);
     if (window.hasActiveApiTrades) {
-        if (apiIndex < 0) return false;
+        if (apiIndex < 0) {
+            // The row may have been rendered from a stale cached API response.
+            // Keep the override and update that row now instead of reporting a
+            // failed save that only appears successful after a page reload.
+            refreshVisibleTradeStrategy(tradeKey, strategy.name);
+            return overrideSaved;
+        }
         const updated = [...apiTrades];
-        updated[apiIndex] = { ...updated[apiIndex], ...overrides[tradeKey] };
+        updated[apiIndex] = { ...updated[apiIndex], ...overrides[resolvedTradeKey] };
         window.apiExchangeTrades = updated;
         try {
             localStorage.setItem('tradelog_api_exchange_trades_v1', JSON.stringify(updated));
@@ -1718,52 +1744,66 @@ function assignStrategyToTrade(tradeKey, strategy, image) {
         if (typeof window.renderApiTradesForRange === 'function') window.renderApiTradesForRange();
         else if (typeof window.renderApiTradesTable === 'function') window.renderApiTradesTable();
         refreshVisibleTradeStrategy(tradeKey, strategy.name);
+        if (resolvedTradeKey !== String(tradeKey)) refreshVisibleTradeStrategy(resolvedTradeKey, strategy.name);
         return overrideSaved;
     }
 
-    const hasTrade = allTradesCache.some((trade) => String(apiTradeKey(trade)) === tradeKey);
-    if (!hasTrade) return false;
-    allTradesCache = allTradesCache.map((trade) => String(apiTradeKey(trade)) === tradeKey
-        ? { ...trade, ...overrides[tradeKey] }
+    const hasTrade = allTradesCache.some((trade) => String(apiTradeKey(trade)) === resolvedTradeKey);
+    if (!hasTrade) {
+        try { localStorage.setItem(TRADE_STRATEGY_OVERRIDES_KEY, JSON.stringify(overrides)); } catch {}
+        refreshVisibleTradeStrategy(tradeKey, strategy.name);
+        return overrideSaved;
+    }
+    allTradesCache = allTradesCache.map((trade) => String(apiTradeKey(trade)) === resolvedTradeKey
+        ? { ...trade, ...overrides[resolvedTradeKey] }
         : trade);
-    filteredTradesCache = filteredTradesCache.map((trade) => String(apiTradeKey(trade)) === tradeKey
-        ? { ...trade, ...overrides[tradeKey] }
+    filteredTradesCache = filteredTradesCache.map((trade) => String(apiTradeKey(trade)) === resolvedTradeKey
+        ? { ...trade, ...overrides[resolvedTradeKey] }
         : trade);
     loadTrades();
     if (typeof loadStats === 'function') loadStats();
     refreshVisibleTradeStrategy(tradeKey, strategy.name);
+    if (resolvedTradeKey !== String(tradeKey)) refreshVisibleTradeStrategy(resolvedTradeKey, strategy.name);
     return overrideSaved;
 }
 
 function clearStrategyFromTrade(tradeKey) {
     if (!tradeKey) return;
+    const resolvedTradeKey = resolveStrategyTradeKey(tradeKey);
     const overrides = readTradeStrategyOverrides();
-    overrides[tradeKey] = { ...(overrides[tradeKey] || {}), strategy: '', strategy_id: '', strategy_image: '', strategy_cleared: true };
+    overrides[resolvedTradeKey] = { ...(overrides[resolvedTradeKey] || {}), strategy: '', strategy_id: '', strategy_image: '', strategy_cleared: true };
+    if (resolvedTradeKey !== String(tradeKey)) overrides[String(tradeKey)] = overrides[resolvedTradeKey];
     try { localStorage.setItem(TRADE_STRATEGY_OVERRIDES_KEY, JSON.stringify(overrides)); } catch {}
 
     const apiTrades = Array.isArray(window.apiExchangeTrades) ? window.apiExchangeTrades : [];
-    const apiIndex = apiTrades.findIndex((trade) => String(apiTradeKey(trade)) === tradeKey);
-    if (window.hasActiveApiTrades && apiIndex >= 0) {
+    const apiIndex = apiTrades.findIndex((trade) => String(apiTradeKey(trade)) === resolvedTradeKey);
+    if (window.hasActiveApiTrades && apiIndex < 0) {
+        refreshVisibleTradeStrategy(tradeKey);
+        return;
+    }
+    if (window.hasActiveApiTrades) {
         const updated = [...apiTrades];
-        updated[apiIndex] = { ...updated[apiIndex], ...overrides[tradeKey] };
+        updated[apiIndex] = { ...updated[apiIndex], ...overrides[resolvedTradeKey] };
         window.apiExchangeTrades = updated;
         try { localStorage.setItem('tradelog_api_exchange_trades_v1', JSON.stringify(updated)); } catch {}
         saveActiveTradeSource('api');
         if (typeof window.renderApiTradesForRange === 'function') window.renderApiTradesForRange();
         else if (typeof window.renderApiTradesTable === 'function') window.renderApiTradesTable();
         refreshVisibleTradeStrategy(tradeKey);
+        if (resolvedTradeKey !== String(tradeKey)) refreshVisibleTradeStrategy(resolvedTradeKey);
         return;
     }
 
-    allTradesCache = allTradesCache.map((trade) => String(apiTradeKey(trade)) === tradeKey
-        ? { ...trade, strategy: '', strategy_id: '', strategy_image: '', strategy_cleared: true }
+    allTradesCache = allTradesCache.map((trade) => String(apiTradeKey(trade)) === resolvedTradeKey
+        ? { ...trade, ...overrides[resolvedTradeKey] }
         : trade);
-    filteredTradesCache = filteredTradesCache.map((trade) => String(apiTradeKey(trade)) === tradeKey
-        ? { ...trade, strategy: '', strategy_id: '', strategy_image: '', strategy_cleared: true }
+    filteredTradesCache = filteredTradesCache.map((trade) => String(apiTradeKey(trade)) === resolvedTradeKey
+        ? { ...trade, ...overrides[resolvedTradeKey] }
         : trade);
     loadTrades();
     if (typeof loadStats === 'function') loadStats();
     refreshVisibleTradeStrategy(tradeKey);
+    if (resolvedTradeKey !== String(tradeKey)) refreshVisibleTradeStrategy(resolvedTradeKey);
 }
 
 window.migrateLegacyStrategyAssignments = () => {
@@ -4708,7 +4748,8 @@ document.addEventListener('click', (event) => {
     let apiSearch = '';
 
     function getFilteredApiTrades() {
-        const list = Array.isArray(window.apiExchangeTrades) ? window.apiExchangeTrades : [];
+        const list = applyTradeStrategyOverrides(Array.isArray(window.apiExchangeTrades) ? window.apiExchangeTrades : []);
+        window.apiExchangeTrades = list;
         const q = apiSearch.trim().toLowerCase();
 
         return filterTradesByRange(list, activeDateRange).filter((t) => {

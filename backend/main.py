@@ -9,6 +9,7 @@ from models import TradeModel, BalanceSnapshot, User, AuthSession, AppNotificati
 import asyncio
 import csv
 import io
+import logging
 import os
 import hashlib
 import hmac
@@ -38,6 +39,7 @@ with engine.begin() as connection:
             connection.execute(text(f"ALTER TABLE {table} ADD COLUMN user_id INTEGER"))
 
 app = FastAPI()
+logger = logging.getLogger(__name__)
 
 SESSION_COOKIE = "trading_diary_session"
 SESSION_DAYS = 30
@@ -524,10 +526,21 @@ async def sync_exchange(payload: SyncRequest, user: User = Depends(get_current_u
     sync_payload = payload.copy(update={"days": payload.days if is_pro else min(payload.days, 90)})
     try:
         return await sync_trades_from_exchange(sync_payload)
+    except HTTPException:
+        raise
     except httpx.TimeoutException as exc:
         raise HTTPException(status_code=502, detail="The exchange took too long to respond. Try syncing again shortly.") from exc
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail="Could not reach the exchange. Try syncing again shortly.") from exc
+    except Exception as exc:
+        # Exchange responses occasionally change shape. Keep that failure as a
+        # readable API error and retain the traceback in Render logs instead
+        # of returning the generic HTML 500 page to the browser.
+        logger.exception("Unexpected error while syncing %s trades", payload.exchange)
+        raise HTTPException(
+            status_code=502,
+            detail="The exchange returned data TradeLog could not process. Try syncing again shortly.",
+        ) from exc
 
 @app.post("/api/exchanges/positions", response_model=List[CurrentPosition])
 async def exchange_positions(payload: SyncRequest, user: User = Depends(get_current_user)):
