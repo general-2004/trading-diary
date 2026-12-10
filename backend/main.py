@@ -480,8 +480,13 @@ async def _sample_connected_balances():
         for owner_key, payload in list(BALANCE_WATCHES.items()):
             db = SessionLocal()
             try:
-                balance_usd = await fetch_exchange_equity(payload)
                 user_id, exchange = owner_key
+                user = db.query(User).filter(User.id == user_id).first()
+                now = datetime.now(timezone.utc).replace(tzinfo=None)
+                if not user or user.plan not in ("monthly", "yearly") or (user.plan_expires_at and user.plan_expires_at <= now):
+                    BALANCE_WATCHES.pop(owner_key, None)
+                    continue
+                balance_usd = await fetch_exchange_equity(payload)
                 _save_balance_snapshot(db, user_id, exchange, balance_usd)
             except Exception as exc:
                 print(f"Periodic account-balance sample failed: {exc}")
@@ -521,14 +526,9 @@ async def stop_balance_sampler():
     _position_sampler_task = None
 
 @app.post("/api/exchanges/sync", response_model=List[NormalizedTrade])
-async def sync_exchange(payload: SyncRequest, user: User = Depends(get_current_user)):
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
-    is_pro = user.plan in ("monthly", "yearly") and (user.plan_expires_at is None or user.plan_expires_at > now)
-    # Free users can sync recent closed trades. Pro keeps the longer history
-    # window supported by each exchange, plus the separate balance endpoint.
-    sync_payload = payload.copy(update={"days": payload.days if is_pro else min(payload.days, 90)})
+async def sync_exchange(payload: SyncRequest, user: User = Depends(get_pro_user)):
     try:
-        return await sync_trades_from_exchange(sync_payload)
+        return await sync_trades_from_exchange(payload)
     except HTTPException:
         raise
     except httpx.TimeoutException as exc:

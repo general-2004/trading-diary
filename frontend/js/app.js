@@ -252,6 +252,10 @@ function readProStatus() {
     };
 }
 const PRO_STATE = readProStatus();
+function enforceApiTradePlanAccess() {
+    if (!PRO_STATE.isPro && window.activeTradeSource === 'api') saveActiveTradeSource('csv');
+}
+enforceApiTradePlanAccess();
 
 const DATE_RANGE_OPTIONS = [
     { key: '7d', label: 'Last 7 Days' },
@@ -444,7 +448,6 @@ function closeModal() {
     }
     setSyncStatus('');
 
-    const syncDays = getExchangeSyncDays(selectedExchange);
     try {
         let trades = [];
         let currentPositions = [];
@@ -454,7 +457,7 @@ function closeModal() {
 
         if (USE_MOCK_SYNC) {
             await new Promise((r) => setTimeout(r, 500));
-            trades = [
+            trades = PRO_STATE.isPro ? [
                 {
                     external_id: `mock_${selectedExchange}_${Date.now()}_1`,
                     exchange: selectedExchange,
@@ -471,8 +474,9 @@ function closeModal() {
                     pnl: -14.2,
                     date: new Date().toISOString()
                 }
-            ];
+            ] : [];
         } else {
+            const syncDays = PRO_STATE.isPro ? getExchangeSyncDays(selectedExchange) : 90;
             const syncPayload = {
                 exchange: selectedExchange,
                 connection_name: connectionName || null,
@@ -480,24 +484,27 @@ function closeModal() {
                 api_secret: apiSecret,
                 days: selectedExchange === 'binance' ? Math.min(syncDays, 90) : syncDays
             };
-            const tradesResponse = await fetch(`${API_BASE_URL}/api/exchanges/sync`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(syncPayload)
-            });
+            if (PRO_STATE.isPro) {
+                const tradesResponse = await fetch(`${API_BASE_URL}/api/exchanges/sync`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(syncPayload)
+                });
 
-            const tradesText = await tradesResponse.text();
-            let tradesData = null;
-            try {
-                tradesData = tradesText ? JSON.parse(tradesText) : null;
-            } catch {
-                throw new Error(`Invalid server response (${tradesResponse.status}): ${tradesText || 'empty body'}`);
+                const tradesText = await tradesResponse.text();
+                let tradesData = null;
+                try {
+                    tradesData = tradesText ? JSON.parse(tradesText) : null;
+                } catch {
+                    throw new Error(`Invalid server response (${tradesResponse.status}): ${tradesText || 'empty body'}`);
+                }
+
+                if (!tradesResponse.ok) {
+                    throw new Error((tradesData && tradesData.detail) || `Sync failed (${tradesResponse.status})`);
+                }
+                trades = Array.isArray(tradesData) ? tradesData : [];
             }
 
-            if (!tradesResponse.ok) {
-                throw new Error((tradesData && tradesData.detail) || `Sync failed (${tradesResponse.status})`);
-            }
-            trades = Array.isArray(tradesData) ? tradesData : [];
             try {
                 const positionsResponse = await fetch(`${API_BASE_URL}/api/exchanges/positions`, {
                     method: 'POST',
@@ -545,14 +552,14 @@ function closeModal() {
 
         if (USE_MOCK_SYNC) window.setCurrentPositions(currentPositions, selectedExchange);
 
-        if (typeof window.replaceWithApiTrades === 'function') {
+        if (PRO_STATE.isPro && typeof window.replaceWithApiTrades === 'function') {
             window.replaceWithApiTrades(trades, selectedExchange);
         }
 
         const russian = getUserPrefs().language === 'ru';
         const syncSummary = PRO_STATE.isPro
             ? (russian ? `Импортировано сделок: ${trades.length}. Загружено открытых позиций: ${currentPositions.length}.` : `${trades.length} trades imported; ${currentPositions.length} open positions loaded.`)
-            : (russian ? `Импортировано сделок за последние 90 дней: ${trades.length}. Загружено открытых позиций: ${currentPositions.length}.` : `${trades.length} trades imported from the last 90 days; ${currentPositions.length} open positions loaded.`);
+            : (russian ? `Загружено открытых позиций: ${currentPositions.length}. Синхронизация закрытых сделок доступна в Pro.` : `${currentPositions.length} open positions loaded. Closed trade sync is available on Pro.`);
         const balanceStatus = !PRO_STATE.isPro ? '' : balanceSnapshotSaved
             ? (russian ? ' Баланс аккаунта сохранён.' : ' Account balance snapshot saved.')
             : (russian
@@ -633,7 +640,7 @@ const PRO_MODALS = {
     },
     'join-with-api': {
         title: 'Automatic API Sync',
-        desc: 'Sync recent closed trades and open positions from Binance or Bybit for free. Pro adds longer Bybit history, account balance snapshots, and advanced analytics.'
+        desc: 'Free syncs only open positions from Binance or Bybit. Pro also syncs closed trades, longer Bybit history, account balance snapshots, and advanced analytics.'
     },
     'all-time': {
         title: 'Calendar day-by-day view (Pro)',
@@ -709,6 +716,7 @@ window.setProStatus = async () => {
         const account = await response.json();
         window.currentUser = account;
         Object.assign(PRO_STATE, readProStatus());
+        enforceApiTradePlanAccess();
     } catch { return false; }
     applyProLocks();
     updateProPlanCards();
@@ -740,6 +748,7 @@ function expireProSubscription() {
     PRO_STATE.plan = 'expired';
     PRO_STATE.expired = true;
     PRO_STATE.expiresAt = Date.now();
+    enforceApiTradePlanAccess();
     applyProLocks();
     if (typeof window.refreshStrategyManagerUI === 'function') window.refreshStrategyManagerUI();
     if (typeof window.refreshCalendarRangeControl === 'function') window.refreshCalendarRangeControl();
@@ -1051,10 +1060,12 @@ const SETTINGS_TRANSLATIONS = {
         'Your Pro plan has ended': 'Подписка Pro закончилась', 'Choose a plan to restore Pro features, or continue with Free.': 'Выберите тариф, чтобы вернуть функции Pro, или продолжайте пользоваться бесплатным.',
         'Detailed cumulative trade PnL analytics are available on the Pro plan.': 'Подробная аналитика накопительного PnL доступна в Pro.',
         'Drawdown, average move per trade and risk discipline score are available on the Pro plan.': 'Просадка, среднее движение сделки и оценка дисциплины доступны в Pro.',
-        'Connect your exchange via API for automatic deal sync on Pro. Free plan supports CSV import.': 'Подключите биржу через API, чтобы синхронизировать сделки бесплатно. Бесплатный тариф загружает историю за последние 90 дней.',
-        'Sync recent closed trades and open positions from Binance or Bybit for free. Pro adds longer Bybit history, account balance snapshots, and advanced analytics.': 'Синхронизация недавних закрытых сделок и открытых позиций с Binance или Bybit бесплатна. Pro добавляет более длинную историю Bybit, снимки баланса и расширенную аналитику.',
+        'Connect your exchange via API to sync open positions on Free and closed trades on Pro. CSV import is available on all plans.': 'Подключите биржу через API: открытые позиции синхронизируются на Free, закрытые сделки — в Pro. Импорт CSV доступен на всех тарифах.',
+        'Free syncs only open positions from Binance or Bybit. Pro also syncs closed trades, longer Bybit history, account balance snapshots, and advanced analytics.': 'Бесплатно синхронизируются только открытые позиции Binance или Bybit. В Pro доступны закрытые сделки, расширенная история Bybit, снимки баланса и продвинутая аналитика.',
+        'Sync recent closed trades and open positions from Binance or Bybit for free. Pro adds longer Bybit history, account balance snapshots, and advanced analytics.': 'Бесплатно синхронизируются только открытые позиции Binance или Bybit. В Pro доступны закрытые сделки, расширенная история Bybit, снимки баланса и продвинутая аналитика.',
         'Automatic API Sync': 'Автоматическая синхронизация через API',
-        'Sync closed trades and open positions from Binance or Bybit. Free: last 90 days; Pro: longer Bybit history and account balance.': 'Синхронизация закрытых сделок и открытых позиций с Binance или Bybit. Бесплатно: последние 90 дней; Pro: более длинная история Bybit и баланс аккаунта.',
+        'Free syncs open positions from Binance or Bybit. Pro also syncs closed trades, longer Bybit history, account balance snapshots, and advanced analytics.': 'Бесплатно синхронизируются открытые позиции Binance или Bybit. В Pro доступны закрытые сделки, расширенная история Bybit, снимки баланса и продвинутая аналитика.',
+        'Sync closed trades and open positions from Binance or Bybit. Free: last 90 days; Pro: longer Bybit history and account balance.': 'Бесплатно синхронизируются только открытые позиции Binance или Bybit. Закрытые сделки, расширенная история Bybit и баланс доступны в Pro.',
         'Calendar day-by-day view (Pro)': 'Просмотр календаря по дням (Pro)',
         'Choose a specific trading day and review its activity with the Pro plan.': 'Выбирайте конкретный торговый день и просматривайте сделки за него с Pro.',
         'Track your real account equity history across syncs, including changes in total exchange balance.': 'Отслеживайте реальную историю баланса биржи и изменения капитала между синхронизациями.',
