@@ -120,13 +120,19 @@ async def fetch_binance_futures_trades(
                 f"{base_url}{endpoint}?{query}&signature={signature}",
                 headers=headers,
             )
+            try:
+                data = response.json()
+            except ValueError as error:
+                raise HTTPException(
+                    status_code=502,
+                    detail=f"Binance returned a non-JSON response (HTTP {response.status_code}). Try again shortly.",
+                ) from error
             if response.status_code != 200:
-                try:
-                    detail = response.json().get("msg", response.text)
-                except Exception:
-                    detail = response.text
+                detail = data.get("msg", response.text) if isinstance(data, dict) else response.text
                 raise HTTPException(status_code=400, detail=f"Binance error: {detail}")
-            return response.json()
+            if not isinstance(data, list):
+                raise HTTPException(status_code=502, detail="Binance returned an unexpected trade response format.")
+            return data
 
         # Binance requires `symbol` for userTrades. First ask its account-wide
         # realized-PnL history which symbols actually had closed positions.
@@ -227,9 +233,27 @@ async def fetch_bybit_closed_pnl(
 
     timeout_cfg = httpx.Timeout(connect=5.0, read=10.0, write=5.0, pool=5.0)
     async with httpx.AsyncClient(timeout=timeout_cfg) as client:
-        time_resp = await client.get(f"{base_url}/v5/market/time")
-        server_ms = int(time_resp.json()["result"]["timeNano"]) // 1_000_000
+        # Render's clock is UTC/NTP-synchronised. Bybit's public time endpoint
+        # is only an optional clock-skew correction; it must not make all trade
+        # syncs fail when that endpoint is blocked or changes its response.
         local_start_ms = int(time.time() * 1000)
+        server_ms = local_start_ms
+        try:
+            time_resp = await client.get(f"{base_url}/v5/market/time")
+            time_data = _exchange_json(time_resp, "Bybit")
+            if time_resp.status_code == 200 and isinstance(time_data, dict):
+                time_result = time_data.get("result")
+                if not isinstance(time_result, dict):
+                    time_result = {}
+                if time_result.get("timeNano"):
+                    server_ms = int(time_result["timeNano"]) // 1_000_000
+                elif time_result.get("timeSecond"):
+                    server_ms = int(time_result["timeSecond"]) * 1_000
+                elif time_data.get("time"):
+                    parsed_time = int(time_data["time"])
+                    server_ms = parsed_time if parsed_time > 10_000_000_000 else parsed_time * 1_000
+        except (httpx.HTTPError, HTTPException, ValueError, TypeError, KeyError):
+            server_ms = local_start_ms
         time_offset_ms = server_ms - local_start_ms
         requested_cutoff_ms = server_ms - (days * 24 * 60 * 60 * 1000)
         # Bybit treats the two-year retention boundary as exclusive and may
@@ -274,13 +298,19 @@ async def fetch_bybit_closed_pnl(
                     "X-BAPI-RECV-WINDOW": recv_window,
                 }
                 resp = await client.get(f"{base_url}{endpoint}?{query_string}", headers=headers)
-                data = resp.json()
+                data = _exchange_json(resp, "Bybit")
+                if not isinstance(data, dict):
+                    raise HTTPException(status_code=502, detail="Bybit returned an unexpected closed-trades response format.")
                 if resp.status_code != 200 or data.get("retCode") != 0:
                     msg = data.get("retMsg") or resp.text
                     raise HTTPException(status_code=400, detail=f"Bybit error: {msg}")
 
-                result = data.get("result", {})
+                result = data.get("result")
+                if not isinstance(result, dict):
+                    raise HTTPException(status_code=502, detail="Bybit returned an unexpected closed-trades response format.")
                 items = result.get("list", [])
+                if not isinstance(items, list):
+                    raise HTTPException(status_code=502, detail="Bybit returned an unexpected closed-trades list format.")
                 for item in items:
                     updated_ms = int(item.get("updatedTime") or item.get("createdTime") or server_ms)
                     if updated_ms < cutoff_ms or updated_ms > server_ms:

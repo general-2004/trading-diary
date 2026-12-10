@@ -522,7 +522,12 @@ async def sync_exchange(payload: SyncRequest, user: User = Depends(get_current_u
     # Free users can sync recent closed trades. Pro keeps the longer history
     # window supported by each exchange, plus the separate balance endpoint.
     sync_payload = payload.copy(update={"days": payload.days if is_pro else min(payload.days, 90)})
-    return await sync_trades_from_exchange(sync_payload)
+    try:
+        return await sync_trades_from_exchange(sync_payload)
+    except httpx.TimeoutException as exc:
+        raise HTTPException(status_code=502, detail="The exchange took too long to respond. Try syncing again shortly.") from exc
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail="Could not reach the exchange. Try syncing again shortly.") from exc
 
 @app.post("/api/exchanges/positions", response_model=List[CurrentPosition])
 async def exchange_positions(payload: SyncRequest, user: User = Depends(get_current_user)):
