@@ -784,8 +784,19 @@ async def import_trades(file: UploadFile = File(...), db: Session = Depends(get_
         if not decoded:
             raise HTTPException(status_code=400, detail="Не удалось определить кодировку файла")
 
+        # Accept line-ending backslashes copied from chat/code examples as
+        # separators; they are outside the quoted CSV fields.
+        cleaned_lines = []
+        for line in decoded.splitlines():
+            trimmed = line.rstrip()
+            if trimmed.endswith('\\') and trimmed.count('"') % 2 == 0:
+                trimmed = trimmed[:-1]
+            cleaned_lines.append(trimmed)
+        decoded = '\n'.join(cleaned_lines)
+
         reader = csv.DictReader(io.StringIO(decoded))
-        headers = {str(header or "").strip().lower().replace(" ", "_") for header in (reader.fieldnames or [])}
+        normalize_header = lambda value: re.sub(r'[^a-z0-9]+', '_', str(value or '').strip().lower()).strip('_')
+        headers = {normalize_header(header) for header in (reader.fieldnames or [])}
         if not headers.intersection({"pair", "symbol", "market"}) or not headers.intersection({"pnl", "realized_pnl", "closed_pnl", "profit"}):
             raise HTTPException(status_code=400, detail="Неподдерживаемый формат CSV. Нужны столбцы Pair/Symbol и PnL/Profit.")
 
@@ -793,29 +804,36 @@ async def import_trades(file: UploadFile = File(...), db: Session = Depends(get_
         for row in reader:
             if not row or not any(str(value or "").strip() for value in row.values()):
                 continue
-            trade_pair = row.get('pair') or row.get('Pair') or row.get('symbol') or row.get('Symbol') or row.get('market') or row.get('Market')
-            trade_direction = row.get('direction') or row.get('Direction') or row.get('side') or row.get('Side')
-            raw_pnl = row.get('pnl') or row.get('PnL') or row.get('realized_pnl') or row.get('Realized PnL') or row.get('closed_pnl') or row.get('Closed PnL') or row.get('profit') or row.get('Profit')
+            values = {normalize_header(key): value for key, value in row.items() if key is not None}
+            trade_pair = values.get('pair') or values.get('symbol') or values.get('market')
+            trade_direction = values.get('direction') or values.get('side')
+            raw_pnl = values.get('pnl') or values.get('realized_pnl') or values.get('closed_pnl') or values.get('profit')
             if raw_pnl is None or not str(raw_pnl).strip():
                 raise HTTPException(status_code=400, detail="В каждой заполненной строке CSV укажите PnL.")
-            raw_trade_date = row.get('date') or row.get('Date') or row.get('closed_at') or row.get('Closed At') or row.get('timestamp') or row.get('Timestamp')
+            raw_trade_date = values.get('date') or values.get('closed_at') or values.get('timestamp')
             trade_date = None
             if raw_trade_date:
+                date_text = str(raw_trade_date).strip()
                 try:
-                    trade_date = datetime.fromisoformat(str(raw_trade_date).strip().replace('Z', '+00:00'))
+                    try:
+                        trade_date = datetime.fromisoformat(date_text.replace('Z', '+00:00'))
+                    except ValueError:
+                        trade_date = datetime.strptime(date_text, '%m-%d-%Y')
                     if trade_date.tzinfo is not None:
                         trade_date = trade_date.astimezone(timezone.utc).replace(tzinfo=None)
                 except ValueError as error:
-                    raise HTTPException(status_code=400, detail="Некорректная дата в CSV. Используйте YYYY-MM-DD или ISO формат.") from error
+                    raise HTTPException(status_code=400, detail="Некорректная дата в CSV. Используйте YYYY-MM-DD, MM-DD-YYYY или ISO формат.") from error
             try:
-                trade_entry = float(row.get('entry_price') or row.get('Entry Price') or row.get('avgEntryPrice') or 0)
-                trade_exit = float(row.get('exit_price') or row.get('Exit Price') or row.get('avgExitPrice') or 0)
+                trade_entry = float(values.get('entry_price') or values.get('avg_entry_price') or values.get('avgentryprice') or 0)
+                trade_exit = float(values.get('exit_price') or values.get('avg_exit_price') or values.get('avgexitprice') or 0)
                 trade_pnl = float(raw_pnl)
             except (TypeError, ValueError) as error:
                 raise HTTPException(status_code=400, detail="В CSV найдены некорректные числовые значения цены или PnL.") from error
             if not trade_pair:
                 raise HTTPException(status_code=400, detail="В одной из строк CSV отсутствует торговая пара.")
-            trade_strategy = row.get('strategy') or row.get('Strategy')
+            trade_pair = str(trade_pair).strip().upper()
+            trade_direction = str(trade_direction).strip().upper() if trade_direction else None
+            trade_strategy = values.get('strategy')
             imported_trades.append(TradeModel(
                 user_id=user.id,
                 pair=trade_pair,

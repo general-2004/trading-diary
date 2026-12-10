@@ -1038,7 +1038,7 @@ const SETTINGS_TRANSLATIONS = {
         'Your data is encrypted and is not shared with third parties': 'Ваши данные зашифрованы и не передаются третьим лицам',
         'Download the CSV template': 'Скачайте CSV-шаблон', 'Start by downloading this file.': 'Сначала скачайте этот файл.',
         'Download template': 'Скачать шаблон',
-        'One trade per row. Pair and PnL are required. Date: YYYY-MM-DD. Other fields are optional.': 'Одна сделка в строке. Обязательны Pair и PnL. Дата: ГГГГ-ММ-ДД. Остальные поля можно оставить пустыми.',
+        'One trade per row. Pair and PnL are required. Date: YYYY-MM-DD or MM-DD-YYYY. Other fields are optional.': 'Одна сделка в строке. Обязательны Pair и PnL. Дата: ГГГГ-ММ-ДД или ММ-ДД-ГГГГ. Остальные поля можно оставить пустыми.',
         'Fill in your trades': 'Заполните свои сделки',
         'Export your table as CSV': 'Сохраните таблицу в CSV',
         'Save your completed sheet as a CSV file, then import it here.': 'Сохраните заполненную таблицу в формате CSV и загрузите её сюда.',
@@ -1647,7 +1647,7 @@ function readStrategyLibrary() {
 }
 
 function assignStrategyToTrade(tradeKey, strategy, image) {
-    if (!strategy || !tradeKey) return;
+    if (!strategy || !tradeKey) return false;
     const overrides = readTradeStrategyOverrides();
     const existing = overrides[tradeKey] || {};
     overrides[tradeKey] = {
@@ -1657,21 +1657,31 @@ function assignStrategyToTrade(tradeKey, strategy, image) {
         strategy_cleared: false,
         ...(image === undefined ? {} : { strategy_image: image })
     };
-    try { localStorage.setItem(TRADE_STRATEGY_OVERRIDES_KEY, JSON.stringify(overrides)); } catch {}
+    let overrideSaved = false;
+    try {
+        localStorage.setItem(TRADE_STRATEGY_OVERRIDES_KEY, JSON.stringify(overrides));
+        overrideSaved = true;
+    } catch {}
 
     const apiTrades = Array.isArray(window.apiExchangeTrades) ? window.apiExchangeTrades : [];
     const apiIndex = apiTrades.findIndex((trade) => String(apiTradeKey(trade)) === tradeKey);
-    if (window.hasActiveApiTrades && apiIndex >= 0) {
+    if (window.hasActiveApiTrades) {
+        if (apiIndex < 0) return false;
         const updated = [...apiTrades];
         updated[apiIndex] = { ...updated[apiIndex], ...overrides[tradeKey] };
         window.apiExchangeTrades = updated;
-        try { localStorage.setItem('tradelog_api_exchange_trades_v1', JSON.stringify(updated)); } catch {}
+        try {
+            localStorage.setItem('tradelog_api_exchange_trades_v1', JSON.stringify(updated));
+            overrideSaved = true;
+        } catch {}
         saveActiveTradeSource('api');
         if (typeof window.renderApiTradesForRange === 'function') window.renderApiTradesForRange();
         else if (typeof window.renderApiTradesTable === 'function') window.renderApiTradesTable();
-        return;
+        return overrideSaved;
     }
 
+    const hasTrade = allTradesCache.some((trade) => String(apiTradeKey(trade)) === tradeKey);
+    if (!hasTrade) return false;
     allTradesCache = allTradesCache.map((trade) => String(apiTradeKey(trade)) === tradeKey
         ? { ...trade, ...overrides[tradeKey] }
         : trade);
@@ -1680,6 +1690,7 @@ function assignStrategyToTrade(tradeKey, strategy, image) {
         : trade);
     loadTrades();
     if (typeof loadStats === 'function') loadStats();
+    return overrideSaved;
 }
 
 function clearStrategyFromTrade(tradeKey) {
@@ -2028,34 +2039,34 @@ function initStrategyManager() {
         if (saveButton.disabled) return;
         event.stopImmediatePropagation();
         saveButton.disabled = true;
+        if (!targetTradeKey) {
+            setStatus('Could not identify the selected trade. Close this window and open Add Strategy from that trade again.', true);
+            saveButton.disabled = false;
+            return;
+        }
         if (!selectedPreset) {
-            if (!targetTradeKey) {
-                setStatus('Select a strategy first.', true);
-                saveButton.disabled = false;
-                return;
-            }
             clearStrategyFromTrade(targetTradeKey);
             closeAfterSave('Strategy removed from this trade.');
             return;
         }
         const library = readStrategyLibrary();
-        const duplicate = library.find((item) => item.name.toLowerCase() === selectedPreset.toLowerCase());
-        if (duplicate) {
-            assignStrategyToTrade(targetTradeKey, duplicate, imageTouched ? selectedImage : undefined);
-            closeAfterSave(`${duplicate.name} ${editingTrade ? 'updated for this trade.' : 'applied to this trade.'}`);
-            return;
+        const duplicate = library.find((item) => String(item.name || '').toLowerCase() === selectedPreset.toLowerCase());
+        const strategy = duplicate || { id: `strategy_${Date.now()}`, name: selectedPreset, createdAt: new Date().toISOString() };
+        if (!duplicate) {
+            library.push(strategy);
+            try { localStorage.setItem(STRATEGY_LIBRARY_KEY, JSON.stringify(library)); } catch (error) {
+                // Applying a preset to a trade does not depend on the optional
+                // strategy library cache being writable.
+                console.warn('Could not update the strategy library cache:', error);
+            }
         }
-        const strategy = { id: `strategy_${Date.now()}`, name: selectedPreset, createdAt: new Date().toISOString() };
-        library.push(strategy);
-        try {
-            localStorage.setItem(STRATEGY_LIBRARY_KEY, JSON.stringify(library));
-        } catch {
-            setStatus('Could not save this strategy. Remove a large image and try again.', true);
+        const assigned = assignStrategyToTrade(targetTradeKey, strategy, imageTouched ? selectedImage : undefined);
+        if (!assigned) {
+            setStatus('Could not save the strategy for this trade. Reload the page and try again.', true);
             saveButton.disabled = false;
             return;
         }
-        assignStrategyToTrade(targetTradeKey, strategy, imageTouched ? selectedImage : undefined);
-        closeAfterSave(`${editingTrade ? 'Updated' : 'Saved and applied'} ${strategy.name} ${editingTrade ? 'for this trade.' : 'to this trade.'}`);
+        closeAfterSave(editingTrade ? `${strategy.name} updated for this trade.` : `${strategy.name} applied to this trade.`);
     });
 
     document.addEventListener('keydown', (event) => {
