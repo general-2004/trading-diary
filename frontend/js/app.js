@@ -1648,11 +1648,11 @@ function readStrategyLibrary() {
 
 function refreshVisibleTradeStrategy(tradeKey, strategyName = '') {
     const encodedKeys = new Set([String(tradeKey), encodeURIComponent(String(tradeKey))]);
-    document.querySelectorAll('.trade-strategy-cell').forEach((cell) => {
-        const row = cell.closest('tr');
-        const existingButton = cell.querySelector('[data-add-strategy-for-trade], [data-view-strategy]');
+    document.querySelectorAll('[data-add-strategy-for-trade], [data-view-strategy]').forEach((existingButton) => {
+        const cell = existingButton.closest('td');
+        const row = existingButton.closest('tr');
         const existingKey = existingButton?.dataset.addStrategyForTrade || existingButton?.dataset.strategyTrade;
-        if (!row || !existingButton || !encodedKeys.has(existingKey)) return;
+        if (!cell || !row || !encodedKeys.has(existingKey)) return;
         const rowKey = existingKey;
 
         const strategyButton = document.createElement('button');
