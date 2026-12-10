@@ -1647,13 +1647,17 @@ function readStrategyLibrary() {
 }
 
 function refreshVisibleTradeStrategy(tradeKey, strategyName = '') {
-    const encodedKeys = new Set([String(tradeKey), encodeURIComponent(String(tradeKey))]);
+    const normalizeKey = (value) => {
+        const key = String(value ?? '');
+        try { return decodeURIComponent(key); } catch { return key; }
+    };
+    const targetKey = normalizeKey(tradeKey);
     document.querySelectorAll('[data-add-strategy-for-trade], [data-view-strategy]').forEach((existingButton) => {
         const cell = existingButton.closest('td');
         const row = existingButton.closest('tr');
         const existingKey = existingButton?.dataset.addStrategyForTrade || existingButton?.dataset.strategyTrade;
-        if (!cell || !row || !encodedKeys.has(existingKey)) return;
-        const rowKey = existingKey;
+        if (!cell || !row || normalizeKey(existingKey) !== targetKey) return;
+        const rowKey = encodeURIComponent(targetKey);
 
         const strategyButton = document.createElement('button');
         if (strategyName) {
