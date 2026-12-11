@@ -4296,8 +4296,9 @@ html, body, .dashboard-container, .main { background: #0B0E11; }
     font-size: 20px;
 }
 .import-page .active-method-text { min-width: 0; }
+.import-page #join-with-api-block .active-method-text { flex: 1 1 0; }
 .import-page .active-method-text h2 { font-size: 14px; line-height: 1.25; white-space: nowrap; }
-.import-page .active-method-text p { margin: 5px 0 0; padding: 0; transform: none; font-size: 10px; line-height: 1.35; white-space: nowrap; }
+.import-page .active-method-text p { margin: 5px 0 0; padding: 0; transform: none; font-size: 10px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
 .import-page .method-selected-indicator { top: 12px; right: 12px; width: 22px; height: 22px; }
 .import-page .import-dropzone {
     width: 100%;

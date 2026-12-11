@@ -640,7 +640,7 @@ const PRO_MODALS = {
     },
     'join-with-api': {
         title: 'Automatic API Sync',
-        desc: 'Free syncs only open positions from Binance or Bybit. Pro also syncs closed trades, longer Bybit history, account balance snapshots, and advanced analytics.'
+        desc: 'Free: open Binance/Bybit positions. Pro: closed trades, balance history, and analytics.'
     },
     'all-time': {
         title: 'Calendar day-by-day view (Pro)',
@@ -1063,7 +1063,7 @@ const SETTINGS_TRANSLATIONS = {
         'Detailed cumulative trade PnL analytics are available on the Pro plan.': 'Подробная аналитика накопительного PnL доступна в Pro.',
         'Drawdown, average move per trade and risk discipline score are available on the Pro plan.': 'Просадка, среднее движение сделки и оценка дисциплины доступны в Pro.',
         'Connect your exchange via API to sync open positions on Free and closed trades on Pro. CSV import is available on all plans.': 'Подключите биржу через API: открытые позиции синхронизируются на Free, закрытые сделки — в Pro. Импорт CSV доступен на всех тарифах.',
-        'Free syncs only open positions from Binance or Bybit. Pro also syncs closed trades, longer Bybit history, account balance snapshots, and advanced analytics.': 'Бесплатно синхронизируются только открытые позиции Binance или Bybit. В Pro доступны закрытые сделки, расширенная история Bybit, снимки баланса и продвинутая аналитика.',
+        'Free: open Binance/Bybit positions. Pro: closed trades, balance history, and analytics.': 'Free: открытые позиции Binance/Bybit. Pro: закрытые сделки, история баланса и аналитика.',
         'Sync recent closed trades and open positions from Binance or Bybit for free. Pro adds longer Bybit history, account balance snapshots, and advanced analytics.': 'Бесплатно синхронизируются только открытые позиции Binance или Bybit. В Pro доступны закрытые сделки, расширенная история Bybit, снимки баланса и продвинутая аналитика.',
         'Automatic API Sync': 'Автоматическая синхронизация через API',
         'Free syncs open positions from Binance or Bybit. Pro also syncs closed trades, longer Bybit history, account balance snapshots, and advanced analytics.': 'Бесплатно синхронизируются открытые позиции Binance или Bybit. В Pro доступны закрытые сделки, расширенная история Bybit, снимки баланса и продвинутая аналитика.',
