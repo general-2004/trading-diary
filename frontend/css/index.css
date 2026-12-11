@@ -154,9 +154,7 @@ nav a {
 
 nav a:hover:not(.is-active) {
     color: var(--text-main);
-    background-color: rgba(92, 225, 166, 0.05); /* Еле заметный зеленый фон */
-    box-shadow: inset 0 0 10px rgba(92, 225, 166, 0.1);
-    padding: 5px;
+    background-color: rgba(255, 255, 255, 0.035);
 }
 
 .navigation img {
@@ -260,14 +258,6 @@ header p {
 .header h1 {
     color: white;
     font-weight: bold;
-}
-
-button:hover {
-    box-shadow: 0 0 15px rgba(92, 225, 166, 0.09);
-}
-
-header a:hover {
-    box-shadow: 0 0 15px rgba(0, 255, 170, 0.2);
 }
 
 .header-right {
@@ -664,7 +654,7 @@ header a:hover {
 .import-feedback-success, .import-feedback-error { background: rgba(4, 8, 12, .62); backdrop-filter: blur(3px); }
 .import-feedback-success .active-methods-icon, .import-feedback-error .active-methods-icon { width: 58px; height: 58px; flex-basis: 58px; border: 1px solid rgba(168,85,247,.35); border-radius: 16px; background: rgba(126,77,190,.18); color: #c084fc; font-size: 24px; }
 .import-feedback-success .active-methods-icon { border-color: rgba(92,225,166,.38); background: rgba(92,225,166,.13); color: #5ce1a6; }
-.import-feedback-card { width: min(100%, 440px); padding: 26px 28px; border: 1px solid rgba(168,85,247,.3); border-radius: 16px; background: linear-gradient(145deg, #171320, #10171d 72%); box-shadow: 0 24px 80px rgba(0,0,0,.45); }
+.import-feedback-card { width: min(100%, 440px); padding: 26px 28px; border: 1px solid rgba(168,85,247,.3); border-radius: 16px; background: linear-gradient(145deg, #171320, #10171d 72%); box-shadow: 0 18px 48px rgba(0,0,0,.32); }
 .import-feedback-success .import-feedback-card { border-color: rgba(92,225,166,.28); background: linear-gradient(145deg, #12201c, #10171d 72%); }
 .import-feedback-card h2 { margin: 0 0 8px; color: #f2edf8; font-size: 22px; }
 .import-feedback-card p { margin: 0 0 16px; color: #a9a2b3; font-size: 13px; line-height: 1.55; }
@@ -1979,7 +1969,7 @@ button {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
     transform: translate(-60px, -55px);
     top: 40px;
 }
@@ -2050,7 +2040,7 @@ button {
     max-height: 90vh;
     overflow-y: auto;
     padding: 22px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.38);
 }
 
 .api-modal-header {
@@ -2674,7 +2664,6 @@ hr {
 .header-right a:last-child:hover {
     border-color: #31d6a2;
     background: #31d6a2;
-    box-shadow: 0 6px 20px rgba(92,225,166,.18);
 }
 
 .blocks {
@@ -3117,7 +3106,7 @@ hr {
     border: 1px solid #303941;
     border-radius: 9px;
     background: #151b20;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, .38);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .26);
 }
 .trade-strategy-actions-menu[hidden] { display: none !important; }
 .trade-strategy-actions-menu button {
@@ -3436,8 +3425,8 @@ hr {
 .welcome-eyebrow { display: inline-flex; align-items: center; gap: 8px; color: #5ce1a6; font-size: 11px; font-weight: 750; letter-spacing: 1.6px; }
 .welcome-screen-content h1 { max-width: 680px; margin: 20px 0 14px; color: #f5f7f8; font-size: clamp(42px, 7vw, 76px); font-weight: 760; letter-spacing: -3.2px; line-height: .99; }
 .welcome-screen-content > p { max-width: 520px; margin: 0; color: #9eacb4; font-size: 16px; line-height: 1.65; }
-.welcome-get-started { display: inline-flex; min-height: 52px; align-items: center; gap: 10px; margin-top: 30px; padding: 0 21px; border: 1px solid #5ce1a6; border-radius: 9px; background: #5ce1a6; color: #061b14; font-size: 14px; font-weight: 750; text-decoration: none; box-shadow: 0 10px 40px rgba(92,225,166,.12); }
-.welcome-get-started:hover { background: #7aebba; box-shadow: 0 12px 42px rgba(92,225,166,.22); }
+.welcome-get-started { display: inline-flex; min-height: 52px; align-items: center; gap: 10px; margin-top: 30px; padding: 0 21px; border: 1px solid #5ce1a6; border-radius: 9px; background: #5ce1a6; color: #061b14; font-size: 14px; font-weight: 750; text-decoration: none; }
+.welcome-get-started:hover { background: #7aebba; }
 .welcome-skip-button { margin-top: 17px; padding: 4px 0; border: 0; background: transparent; color: #84939a; font-size: 12px; cursor: pointer; }
 .welcome-skip-button:hover { color: #d8e2e4; box-shadow: none; }
 .welcome-bottom-note { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; align-self: center; color: #71817f; font-size: 11px; }
@@ -3452,7 +3441,7 @@ hr {
 .form-overlay, .api-overlay, .pro-modal-backdrop, .overlay-success, .overlay-non-success { z-index: 10000; position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(3,7,10,.72); backdrop-filter: blur(6px); }
 .api-overlay { z-index: 10001; }
 .pro-modal-backdrop { z-index: 10002; }
-.user-form, .api-modal, .pro-modal-card { width: min(100%, 470px); max-height: min(90vh, 760px); overflow: auto; padding: 24px; border: 1px solid var(--border-strong); border-radius: 16px; background: #111920; box-shadow: 0 28px 90px rgba(0,0,0,.5); }
+.user-form, .api-modal, .pro-modal-card { width: min(100%, 470px); max-height: min(90vh, 760px); overflow: auto; padding: 24px; border: 1px solid var(--border-strong); border-radius: 16px; background: #111920; box-shadow: 0 20px 56px rgba(0,0,0,.36); }
 .user-form h1 { margin: 0 0 20px; font-size: 22px; }
 .form-block { display: flex; flex-direction: column; gap: 7px; margin: 14px 0; }
 .form-block label, .api-modal-content label { color: #aab5bd; font-size: 11px; font-weight: 600; }
@@ -4440,7 +4429,7 @@ html, body, .dashboard-container, .main { background: #0B0E11; }
     border: 1px solid #29343c;
     border-radius: 16px;
     background: #12171C;
-    box-shadow: 0 24px 80px rgba(0,0,0,.5);
+    box-shadow: 0 20px 56px rgba(0,0,0,.36);
 }
 .strategy-manager-close {
     position: absolute;
@@ -4574,7 +4563,7 @@ html, body, .dashboard-container, .main { background: #0B0E11; }
     border: 1px solid #29343c;
     border-radius: 16px;
     background: #12171C;
-    box-shadow: 0 24px 80px rgba(0,0,0,.5);
+    box-shadow: 0 20px 56px rgba(0,0,0,.36);
 }
 .strategy-overview-card h2 { margin: 0 0 16px; color: #f0f4f6; font-size: 24px; }
 .strategy-overview-image { display: grid; min-height: 100px; place-items: center; overflow: hidden; border: 1px solid #29343c; border-radius: 10px; background: #0E1216; }
@@ -4686,7 +4675,12 @@ html, body, .dashboard-container, .main { background: #0B0E11; }
 .notification-delete:hover { border-color: rgba(240,68,82,.35); background: rgba(240,68,82,.1); color: #f87171; }
 .notification-delete svg { display: block; width: 18px; height: 18px; margin: auto; transform: translateX(2px); fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 .notification-confirm-overlay { position: fixed; z-index: 1400; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(3,8,11,.72); animation: notification-confirm-fade 140ms ease-out both; }
-.notification-confirm-card { box-sizing: border-box; width: min(100%, 400px); padding: 26px; border: 1px solid #2a393e; border-radius: 16px; background: #12191e; box-shadow: 0 24px 70px rgba(0,0,0,.5); text-align: center; animation: notification-confirm-rise 180ms ease-out both; }
+.notification-confirm-card { box-sizing: border-box; width: min(100%, 400px); padding: 26px; border: 1px solid #2a393e; border-radius: 16px; background: #12191e; box-shadow: 0 18px 48px rgba(0,0,0,.36); text-align: center; animation: notification-confirm-rise 180ms ease-out both; }
+
+/* Keep hover states crisp and consistent; depth is reserved for floating panels. */
+button:hover,
+a:hover,
+[role="button"]:hover { box-shadow: none; }
 .notification-confirm-icon { display: grid; width: 48px; height: 48px; place-items: center; margin: 0 auto 15px; border: 1px solid rgba(240,68,82,.28); border-radius: 13px; background: rgba(240,68,82,.1); color: #f87171; }
 .notification-confirm-icon svg { display: block; width: 22px; height: 22px; margin: auto; transform: translateX(2px); fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 .notification-confirm-card h2 { margin: 0; color: #eef2f4; font-size: 19px; }
