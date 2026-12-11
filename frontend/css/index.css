@@ -3316,7 +3316,14 @@ hr {
 .analitics-block-text { gap: 3px; padding: 18px 19px 10px; }
 .analitics-block-text p { margin: 0; color: #74818c; font-size: 9px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
 .analitics-block-text h2 { margin: 0; color: #eef2f4; font-size: 15px; transform: none; }
-.analitics-block-wide .pnl-chart-box { height: 270px; margin: 0 12px 12px; width: calc(100% - 24px); }
+.analitics-block-wide .pnl-chart-box { height: 270px; margin: 0 12px 12px; width: calc(100% - 24px); isolation: isolate; }
+.analitics-block-wide #analytics-pnl-chart { position: relative; z-index: 1; }
+.balance-preview-chart { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; opacity: .62; filter: blur(3px); }
+.analitics-block-wide:not(.is-pro-locked) .balance-preview-chart { display: none; }
+.balance-preview-grid path { fill: none; stroke: rgba(144, 164, 174, .15); stroke-width: 1; stroke-dasharray: 3 6; }
+.balance-preview-area { fill: url(#balance-preview-fill); }
+.balance-preview-line { fill: none; stroke: #5ce1a6; stroke-width: 4; stroke-linecap: round; filter: url(#balance-preview-glow); }
+.balance-preview-point { fill: #5ce1a6; stroke: rgba(92, 225, 166, .28); stroke-width: 8; }
 .block-placeholder-content { margin: 14px 18px; padding: 15px; border: 1px dashed var(--border-strong); border-radius: 9px; background: rgba(6,11,15,.45); }
 .placeholder-hint, .placeholder-stub-text { color: #909ca5; font-size: 10px; }
 .analitics-block { padding-bottom: 16px; }

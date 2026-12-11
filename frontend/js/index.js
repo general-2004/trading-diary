@@ -4,7 +4,7 @@
         : '';
     const apiBase = String(window.TRADING_DIARY_API_URL || localApiFallback).replace(/\/$/, '');
     const nativeFetch = window.fetch.bind(window);
-    const appScript = new URL('./app.js?v=page-nav-20261211-1', document.currentScript.src).href;
+    const appScript = new URL('./app.js?v=balance-preview-20261211-1', document.currentScript.src).href;
     const AUTH_USER_HINT_KEY = 'tradelog_auth_user_hint_v1';
     let activeUser = null;
     let authResolver;

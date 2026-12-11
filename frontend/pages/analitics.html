@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="../css/index.css?v=page-nav-20261211-1">
+    <link rel="stylesheet" href="../css/index.css?v=balance-preview-20261211-1">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-thin-rounded/css/uicons-thin-rounded.css">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-bold-rounded/css/uicons-bold-rounded.css">
@@ -88,6 +88,25 @@
 <div id="analytics-balance-badge" class="analytics-pnl-badge">—</div>
 <div class="pnl-chart-box">
     <canvas id="analytics-pnl-chart"></canvas>
+    <svg class="balance-preview-chart" viewBox="0 0 760 250" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <defs>
+            <linearGradient id="balance-preview-fill" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#5ce1a6" stop-opacity=".2" />
+                <stop offset="1" stop-color="#5ce1a6" stop-opacity="0" />
+            </linearGradient>
+            <filter id="balance-preview-glow" x="-20%" y="-30%" width="140%" height="160%">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+        </defs>
+        <g class="balance-preview-grid">
+            <path d="M0 35H760 M0 80H760 M0 125H760 M0 170H760 M0 215H760" />
+            <path d="M90 0V250 M220 0V250 M350 0V250 M480 0V250 M610 0V250" />
+        </g>
+        <path class="balance-preview-area" d="M0 190 C45 181 52 166 94 174 S145 154 188 163 S240 141 285 151 S337 128 377 136 S427 108 470 119 S524 91 562 102 S620 73 656 83 S716 48 760 57 V250 H0Z" />
+        <path class="balance-preview-line" d="M0 190 C45 181 52 166 94 174 S145 154 188 163 S240 141 285 151 S337 128 377 136 S427 108 470 119 S524 91 562 102 S620 73 656 83 S716 48 760 57" />
+        <circle class="balance-preview-point" cx="760" cy="57" r="5" />
+    </svg>
     <div id="analytics-balance-empty" class="balance-chart-empty" hidden>No balance snapshots yet. Connect an exchange and sync to start tracking account equity.</div>
 </div>
 
@@ -213,6 +232,6 @@
     </div>
 </div>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="../js/index.js?v=page-nav-20261211-1"></script>
+    <script src="../js/index.js?v=balance-preview-20261211-1"></script>
 </body>
 </html>
