@@ -256,7 +256,12 @@
     };
 
     const userHint = readUserHint();
-    if (userHint) acceptUser(userHint);
+    if (userHint) {
+        acceptUser(userHint);
+        // The cached identity lets the app start API requests immediately while
+        // /auth/me validates the session in parallel on a cold backend.
+        authResolver(userHint);
+    }
 
     (async () => {
         try {
