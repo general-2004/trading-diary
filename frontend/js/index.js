@@ -4,7 +4,8 @@
         : '';
     const apiBase = String(window.TRADING_DIARY_API_URL || localApiFallback).replace(/\/$/, '');
     const nativeFetch = window.fetch.bind(window);
-    const appScript = new URL('./app.js?v=free-current-positions-20261210-1', document.currentScript.src).href;
+    const appScript = new URL('./app.js?v=page-nav-20261211-1', document.currentScript.src).href;
+    const AUTH_USER_HINT_KEY = 'tradelog_auth_user_hint_v1';
     let activeUser = null;
     let authResolver;
     const authReady = new Promise((resolve) => { authResolver = resolve; });
@@ -35,6 +36,48 @@
         sessionSet: Storage.prototype.setItem,
         sessionRemove: Storage.prototype.removeItem
     };
+
+    function readUserHint() {
+        try {
+            const raw = originalStorage.localGet.call(localStorage, AUTH_USER_HINT_KEY);
+            const user = raw ? JSON.parse(raw) : null;
+            return user && user.id && user.email ? user : null;
+        } catch { return null; }
+    }
+
+    function writeUserHint(user) {
+        const hint = {
+            id: user.id,
+            email: user.email,
+            plan: user.plan || 'free',
+            plan_expires_at: user.plan_expires_at || null,
+            is_pro: Boolean(user.is_pro)
+        };
+        try { originalStorage.localSet.call(localStorage, AUTH_USER_HINT_KEY, JSON.stringify(hint)); } catch {}
+    }
+
+    function clearUserHint() {
+        try { originalStorage.localRemove.call(localStorage, AUTH_USER_HINT_KEY); } catch {}
+    }
+
+    function warmNavigationTarget(event) {
+        const link = event.target.closest?.('a[href]');
+        if (!link || link.target || link.hasAttribute('download')) return;
+        let target;
+        try { target = new URL(link.href, window.location.href); } catch { return; }
+        if (target.origin !== window.location.origin || target.pathname === window.location.pathname) return;
+        if (!/\.html?$/i.test(target.pathname)) return;
+        const href = target.href;
+        if (document.querySelector(`link[rel="prefetch"][href="${CSS.escape(href)}"]`)) return;
+        const prefetch = document.createElement('link');
+        prefetch.rel = 'prefetch';
+        prefetch.as = 'document';
+        prefetch.href = href;
+        document.head.appendChild(prefetch);
+    }
+
+    document.addEventListener('pointerover', warmNavigationTarget, { passive: true });
+    document.addEventListener('focusin', warmNavigationTarget, { passive: true });
 
     function scopeStorage(user) {
         const prefix = `tradelog:user:${user.id}:`;
@@ -139,12 +182,22 @@
     }
 
     function acceptUser(user) {
-        if (window.currentUser?.id === user.id && document.querySelector('script[data-tradelog-app]')) return;
+        const appAlreadyLoaded = window.currentUser?.id === user.id && document.querySelector('script[data-tradelog-app]');
+        const appLoadedForAnotherUser = Boolean(document.querySelector('script[data-tradelog-app]')) && window.currentUser?.id !== user.id;
+        writeUserHint(user);
+        if (appLoadedForAnotherUser) {
+            window.location.reload();
+            return;
+        }
         scopeStorage(user);
         const root = document.getElementById('auth-root');
         if (root) root.remove();
         document.body.classList.remove('auth-pending');
         authResolver(user);
+        if (appAlreadyLoaded) {
+            window.setProStatus?.(user);
+            return;
+        }
         const profile = document.querySelector('.navigation > .user');
         const oldToggle = profile?.querySelector(':scope > a');
         oldToggle?.remove();
@@ -179,6 +232,7 @@
     }
 
     function logout() {
+        clearUserHint();
         nativeFetch(`${apiBase}/api/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {}).finally(() => window.location.reload());
     }
 
@@ -198,6 +252,9 @@
         return nativeFetch(input, { ...init, credentials: 'include' });
     };
 
+    const userHint = readUserHint();
+    if (userHint) acceptUser(userHint);
+
     (async () => {
         try {
             const response = await nativeFetch(`${apiBase}/api/auth/me`, { credentials: 'include' });
@@ -205,7 +262,14 @@
                 acceptUser(await response.json());
                 return;
             }
-        } catch {}
-        showGate();
+            if (response.status === 401) {
+                clearUserHint();
+                showGate();
+            } else if (!userHint) {
+                showGate();
+            }
+        } catch {
+            if (!userHint) showGate();
+        }
     })();
 })();

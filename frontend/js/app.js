@@ -708,12 +708,14 @@ function applyProLocks() {
     });
 }
 
-window.setProStatus = async () => {
+window.setProStatus = async (account = null) => {
     const previousStatus = PRO_STATE.isPro;
     try {
-        const response = await fetch(`${API_BASE_URL}/api/auth/me`);
-        if (!response.ok) return false;
-        const account = await response.json();
+        if (!account) {
+            const response = await fetch(`${API_BASE_URL}/api/auth/me`);
+            if (!response.ok) return false;
+            account = await response.json();
+        }
         window.currentUser = account;
         Object.assign(PRO_STATE, readProStatus());
         enforceApiTradePlanAccess();
