@@ -6,6 +6,9 @@
     const nativeFetch = window.fetch.bind(window);
     const appScript = new URL('./app.js?v=balance-preview-20261211-1', document.currentScript.src).href;
     const AUTH_USER_HINT_KEY = 'tradelog_auth_user_hint_v1';
+    if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+        navigator.serviceWorker.register(new URL('sw.js', window.location.href).href).catch(() => {});
+    }
     let activeUser = null;
     let authResolver;
     const authReady = new Promise((resolve) => { authResolver = resolve; });
