@@ -4,7 +4,7 @@
         : '';
     const apiBase = String(window.TRADING_DIARY_API_URL || localApiFallback).replace(/\/$/, '');
     const nativeFetch = window.fetch.bind(window);
-    const appScript = new URL('./app.js?v=alert-cap-20261212-1', document.currentScript.src).href;
+    const appScript = new URL('./app.js?v=notification-sync-20261212-1', document.currentScript.src).href;
     const AUTH_USER_HINT_KEY = 'tradelog_auth_user_hint_v1';
     if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
         navigator.serviceWorker.register(new URL('sw.js', window.location.href).href).catch(() => {});

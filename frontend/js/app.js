@@ -2705,6 +2705,7 @@ let accountUiSyncActive = false;
 let accountUiQueueFlushPromise = null;
 let accountUiSyncError = '';
 let priceAlertPollError = '';
+let accountUiMutationVersion = 0;
 
 function readLocalList(key) {
     try {
@@ -2740,6 +2741,7 @@ async function flushAccountUiQueue() {
 }
 
 function persistAccountUiChange(method, path, body) {
+    accountUiMutationVersion += 1;
     const queue = readLocalList(ACCOUNT_UI_QUEUE_KEY);
     queue.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, method, path, body: body || null });
     saveLocalList(ACCOUNT_UI_QUEUE_KEY, queue);
@@ -2753,11 +2755,13 @@ function persistAccountUiChange(method, path, body) {
 async function synchronizeAccountUiState() {
     if (accountUiSyncActive) return;
     accountUiSyncActive = true;
+    const syncStartedAtVersion = accountUiMutationVersion;
+    let rerunAfterSync = false;
     try {
         await flushAccountUiQueue();
         let [notificationsResponse, alertsResponse] = await Promise.all([
-            fetch(`${API_BASE_URL}/api/notifications`),
-            fetch(`${API_BASE_URL}/api/price-alerts`)
+            fetch(`${API_BASE_URL}/api/notifications`, { cache: 'no-store' }),
+            fetch(`${API_BASE_URL}/api/price-alerts`, { cache: 'no-store' })
         ]);
         if (!notificationsResponse.ok || !alertsResponse.ok) throw new Error('Could not load account notifications');
         let notifications = await notificationsResponse.json();
@@ -2792,8 +2796,8 @@ async function synchronizeAccountUiState() {
                 if (!response.ok) throw new Error(`Could not migrate price alert (HTTP ${response.status})`);
             }
             [notificationsResponse, alertsResponse] = await Promise.all([
-                fetch(`${API_BASE_URL}/api/notifications`),
-                fetch(`${API_BASE_URL}/api/price-alerts`)
+                fetch(`${API_BASE_URL}/api/notifications`, { cache: 'no-store' }),
+                fetch(`${API_BASE_URL}/api/price-alerts`, { cache: 'no-store' })
             ]);
             if (!notificationsResponse.ok || !alertsResponse.ok) throw new Error('Could not refresh account notifications');
             notifications = await notificationsResponse.json();
@@ -2801,6 +2805,12 @@ async function synchronizeAccountUiState() {
             localStorage.setItem(ACCOUNT_UI_SYNC_KEY, 'true');
         }
 
+        // A user may add, read, or delete items while these requests are in
+        // flight. Never let an older server snapshot overwrite that newer UI.
+        if (accountUiMutationVersion !== syncStartedAtVersion) {
+            rerunAfterSync = true;
+            return;
+        }
         saveLocalList(APP_NOTIFICATIONS_KEY, notifications);
         saveLocalList(PRICE_ALERTS_KEY, alerts);
         accountUiSyncError = '';
@@ -2812,6 +2822,7 @@ async function synchronizeAccountUiState() {
         console.debug('Account notifications are temporarily unavailable:', error.message);
     } finally {
         accountUiSyncActive = false;
+        if (rerunAfterSync) window.setTimeout(() => synchronizeAccountUiState(), 0);
     }
 }
 
