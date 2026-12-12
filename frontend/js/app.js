@@ -3113,14 +3113,29 @@ function setupBellButton() {
                     let threshold = Number(alert.nextPrice);
                     let crossings = 0;
                     const hasPreviousPrice = Number.isFinite(previous) && previous > 0;
+                    const falling = alert.direction === 'below';
                     if (!hasPreviousPrice) {
-                        // Establish a baseline on the first quote. Do not treat
-                        // an already-passed target as a fresh crossing.
+                        // If the target was already met when the alert was
+                        // created, notify once for that target and skip any
+                        // further levels already passed by the current price.
+                        const alreadyTriggered = falling ? price <= threshold : price >= threshold;
+                        if (alreadyTriggered) {
+                            const russian = getUserPrefs().language === 'ru';
+                            if (addAppNotification(
+                                russian ? `${alert.symbol}: цена ${falling ? 'ниже' : 'выше'} ${formatPositionPrice(threshold)}` : `${alert.symbol} price ${falling ? 'below' : 'above'} ${formatPositionPrice(threshold)}`,
+                                russian ? `Текущая цена: ${formatPositionPrice(price)}. Шаг оповещения: ${formatPositionPrice(alert.step)}.` : `Current price: ${formatPositionPrice(price)}. Alert step: ${formatPositionPrice(alert.step)}.`,
+                                'price',
+                                `price-${alert.id}-${threshold}`,
+                                true
+                            )) shouldRender = true;
+                            const step = Number(alert.step);
+                            const skippedLevels = Math.floor(Math.abs(price - threshold) / step) + 1;
+                            alert.nextPrice = Math.max(0, threshold + (falling ? -1 : 1) * skippedLevels * step);
+                        }
                         alert.lastPrice = price;
                         changed = true;
                         continue;
                     }
-                    const falling = alert.direction === 'below';
                     const crossed = falling
                         ? (level) => hasPreviousPrice ? previous > level && price <= level : price <= level
                         : (level) => hasPreviousPrice ? previous < level && price >= level : price >= level;
