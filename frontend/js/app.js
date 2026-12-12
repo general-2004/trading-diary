@@ -796,10 +796,19 @@ function updateProPlanCards() {
         monthly: { name: russian ? 'Pro · месяц' : 'Pro · Monthly', period: russian ? 'в месяц' : 'per month', action: russian ? 'Выбрать месяц' : 'Choose monthly' },
         yearly: { name: russian ? 'Pro · год' : 'Pro · Yearly', period: russian ? 'в год' : 'per year', action: russian ? 'Выбрать год' : 'Choose yearly' }
     };
+    const perks = {
+        free: russian
+            ? ['Ручной журнал и импорт CSV', 'Синхронизация открытых позиций', 'История за последние 90 дней']
+            : ['Manual journal and CSV import', 'Sync open positions', '90 days of trade history'],
+        pro: russian
+            ? ['Всё из бесплатного тарифа', 'Синхронизация закрытых сделок', 'Полная история без ограничений', 'История баланса и расширенная аналитика']
+            : ['Everything in Free', 'Sync closed trades', 'Full, unlimited trade history', 'Balance history and advanced analytics']
+    };
     document.querySelectorAll('[data-choose-plan]').forEach((button) => {
         const key = button.dataset.choosePlan;
         const selected = key === PRO_STATE.plan;
         const content = labels[key];
+        if (!content) return;
         button.classList.toggle('is-current', selected);
         const action = button.querySelector('[data-plan-action]');
         const period = button.querySelector('[data-plan-period]');
@@ -807,6 +816,29 @@ function updateProPlanCards() {
         if (name && content) name.textContent = content.name;
         if (period && content) period.textContent = content.period;
         if (action && content) action.textContent = selected ? (russian ? 'Текущий план' : 'Current plan') : content.action;
+        let perkList = button.querySelector('.pro-plan-perks');
+        if (!perkList) {
+            perkList = document.createElement('ul');
+            perkList.className = 'pro-plan-perks';
+            button.insertBefore(perkList, action || null);
+        }
+        const planPerks = key === 'free' ? perks.free : perks.pro;
+        perkList.replaceChildren(...planPerks.map((perk) => {
+            const item = document.createElement('li');
+            item.textContent = perk;
+            return item;
+        }));
+        let savings = button.querySelector('.pro-plan-savings');
+        if (key === 'yearly') {
+            if (!savings) {
+                savings = document.createElement('span');
+                savings.className = 'pro-plan-savings';
+                button.insertBefore(savings, name || button.firstChild);
+            }
+            savings.textContent = russian ? 'Экономия 25%' : 'Save 25%';
+        } else if (savings) {
+            savings.remove();
+        }
     });
     const note = document.querySelector('[data-billing-note]');
     if (note) note.textContent = russian
@@ -2699,9 +2731,9 @@ function initHeaderControls(onRangeChange) {
 const APP_NOTIFICATIONS_KEY = 'tradelog_notifications_v1';
 const PRICE_ALERTS_KEY = 'tradelog_price_alerts_v1';
 const MAX_PRICE_ALERTS = 6;
-const ACCOUNT_UI_SYNC_KEY = 'tradelog_account_ui_sync_v1';
 const ACCOUNT_UI_QUEUE_KEY = 'tradelog_account_ui_queue_v1';
-let accountUiSyncActive = false;
+let accountUiSyncPromise = null;
+let accountUiSnapshotReady = false;
 let accountUiQueueFlushPromise = null;
 let accountUiSyncError = '';
 let priceAlertPollError = '';
@@ -2752,78 +2784,46 @@ function persistAccountUiChange(method, path, body) {
     });
 }
 
-async function synchronizeAccountUiState() {
-    if (accountUiSyncActive) return;
-    accountUiSyncActive = true;
+function synchronizeAccountUiState() {
+    if (accountUiSyncPromise) return accountUiSyncPromise;
     const syncStartedAtVersion = accountUiMutationVersion;
     let rerunAfterSync = false;
-    try {
+    accountUiSyncPromise = (async () => {
+      try {
         await flushAccountUiQueue();
-        let [notificationsResponse, alertsResponse] = await Promise.all([
+        const [notificationsResponse, alertsResponse] = await Promise.all([
             fetch(`${API_BASE_URL}/api/notifications`, { cache: 'no-store' }),
             fetch(`${API_BASE_URL}/api/price-alerts`, { cache: 'no-store' })
         ]);
         if (!notificationsResponse.ok || !alertsResponse.ok) throw new Error('Could not load account notifications');
-        let notifications = await notificationsResponse.json();
-        let alerts = await alertsResponse.json();
+        const [notifications, alerts] = await Promise.all([
+            notificationsResponse.json(),
+            alertsResponse.json()
+        ]);
 
-        // Bring this browser's pre-sync local data into the account once.
-        if (localStorage.getItem(ACCOUNT_UI_SYNC_KEY) !== 'true') {
-            const serverNotificationIds = new Set(notifications.map(item => String(item.id)));
-            const serverAlertIds = new Set(alerts.map(item => String(item.id)));
-            for (const item of readLocalList(APP_NOTIFICATIONS_KEY)) {
-                if (serverNotificationIds.has(String(item.id))) continue;
-                const response = await fetch(`${API_BASE_URL}/api/notifications`, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ...item, created_at: item.createdAt })
-                });
-                if (!response.ok) throw new Error(`Could not migrate notification (HTTP ${response.status})`);
-            }
-            const localAlerts = readLocalList(PRICE_ALERTS_KEY);
-            const alertMigrationCapacity = Math.max(0, MAX_PRICE_ALERTS - alerts.length);
-            const alertsToMigrate = localAlerts
-                .filter(alert => !serverAlertIds.has(String(alert.id)))
-                .slice(0, alertMigrationCapacity);
-            for (const alert of alertsToMigrate) {
-                const response = await fetch(`${API_BASE_URL}/api/price-alerts`, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        id: alert.id, symbol: alert.symbol, direction: alert.direction,
-                        next_price: alert.nextPrice, step: alert.step,
-                        exchange: alert.exchange || 'bybit', last_price: alert.lastPrice ?? null
-                    })
-                });
-                if (!response.ok) throw new Error(`Could not migrate price alert (HTTP ${response.status})`);
-            }
-            [notificationsResponse, alertsResponse] = await Promise.all([
-                fetch(`${API_BASE_URL}/api/notifications`, { cache: 'no-store' }),
-                fetch(`${API_BASE_URL}/api/price-alerts`, { cache: 'no-store' })
-            ]);
-            if (!notificationsResponse.ok || !alertsResponse.ok) throw new Error('Could not refresh account notifications');
-            notifications = await notificationsResponse.json();
-            alerts = await alertsResponse.json();
-            localStorage.setItem(ACCOUNT_UI_SYNC_KEY, 'true');
-        }
-
-        // A user may add, read, or delete items while these requests are in
-        // flight. Never let an older server snapshot overwrite that newer UI.
+        // The account is authoritative. Never import an old browser cache here:
+        // on a second device that cache can contain items already deleted elsewhere.
+        // Also discard a snapshot if the user changed anything while it was loading.
         if (accountUiMutationVersion !== syncStartedAtVersion) {
             rerunAfterSync = true;
             return;
         }
         saveLocalList(APP_NOTIFICATIONS_KEY, notifications);
         saveLocalList(PRICE_ALERTS_KEY, alerts);
+        accountUiSnapshotReady = true;
         accountUiSyncError = '';
         refreshNotificationBell();
         window.dispatchEvent(new CustomEvent('tradelog:notifications-updated'));
-    } catch (error) {
+      } catch (error) {
         accountUiSyncError = error.message;
         window.dispatchEvent(new CustomEvent('tradelog:account-ui-sync-error', { detail: error.message }));
         console.debug('Account notifications are temporarily unavailable:', error.message);
-    } finally {
-        accountUiSyncActive = false;
+      } finally {
+        accountUiSyncPromise = null;
         if (rerunAfterSync) window.setTimeout(() => synchronizeAccountUiState(), 0);
-    }
+      }
+    })();
+    return accountUiSyncPromise;
 }
 
 function readAppNotifications() {
@@ -2931,9 +2931,11 @@ function setupBellButton() {
             direction: oldPriceForm.querySelector('[name="direction"]')?.value || 'below'
         } : null;
         const russian = getUserPrefs().language === 'ru';
-        const notifications = readAppNotifications();
-        const alerts = readLocalList(PRICE_ALERTS_KEY);
-        const notificationRows = notifications.length ? notifications.slice(0, 12).map(item => `
+        const notifications = accountUiSnapshotReady ? readAppNotifications() : [];
+        const alerts = accountUiSnapshotReady ? readLocalList(PRICE_ALERTS_KEY) : [];
+        const notificationRows = !accountUiSnapshotReady
+            ? `<p class="notification-empty">${accountUiSyncError ? (russian ? 'Не удалось загрузить уведомления. Откройте колокольчик ещё раз.' : 'Could not load notifications. Reopen the bell to retry.') : (russian ? 'Загружаем уведомления…' : 'Loading notifications…')}</p>`
+            : notifications.length ? notifications.slice(0, 12).map(item => `
             <article class="notification-entry${item.read ? '' : ' is-new'}">
                 <span class="notification-entry-dot" aria-hidden="true"></span>
                 <div><strong>${escapePositionText(item.title)}</strong><p>${escapePositionText(item.detail || '')}</p><time>${new Date(item.createdAt).toLocaleString(russian ? 'ru-RU' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' })}</time></div>
@@ -2942,7 +2944,7 @@ function setupBellButton() {
         const alertRows = alerts.length ? alerts.map(alert => `
             <div class="price-alert-row"><div><strong>${escapePositionText(alert.symbol)}</strong><span>${alert.direction === 'below' ? (russian ? 'Ниже' : 'Below') : (russian ? 'Выше' : 'Above')} ${formatPositionPrice(alert.nextPrice)} · ${russian ? 'шаг' : 'step'} ${formatPositionPrice(alert.step)}</span></div><button type="button" data-remove-price-alert="${escapePositionText(alert.id)}" aria-label="${russian ? 'Удалить оповещение' : 'Remove alert'}">×</button></div>`).join('') : `<p class="notification-empty">${russian ? 'Ценовые оповещения ещё не добавлены.' : 'No price alerts added yet.'}</p>`;
         bellPopover.innerHTML = `
-            <div class="notification-popover-header"><strong>${russian ? 'Уведомления' : 'Notifications'}</strong><div class="notification-header-actions"><button type="button" data-clear-all-notifications${notifications.length ? '' : ' disabled'}>${russian ? 'Очистить все' : 'Clear all'}</button><button type="button" data-mark-notifications-read>${russian ? 'Прочитать все' : 'Mark all read'}</button></div></div>
+            <div class="notification-popover-header"><strong>${russian ? 'Уведомления' : 'Notifications'}</strong><div class="notification-header-actions"><button type="button" data-clear-all-notifications${notifications.length ? '' : ' disabled'}>${russian ? 'Очистить все' : 'Clear all'}</button><button type="button" data-mark-notifications-read${accountUiSnapshotReady ? '' : ' disabled'}>${russian ? 'Прочитать все' : 'Mark all read'}</button></div></div>
             <div class="notification-list">${notificationRows}</div>
             <section class="price-alerts-section">
                 <div class="price-alerts-heading"><strong>${russian ? 'Ценовые оповещения' : 'Price alerts'}</strong><span>${alerts.length}/${MAX_PRICE_ALERTS}</span></div>
@@ -3215,10 +3217,14 @@ function setupBellButton() {
             const willOpen = bellPopover.hidden;
             bellPopover.hidden = !willOpen;
             if (willOpen) {
-                synchronizeAccountUiState();
-                markNotificationsRead();
                 renderBellPopover();
                 positionBellPopover(btn);
+                synchronizeAccountUiState().then(() => {
+                    if (bellPopover.hidden) return;
+                    if (accountUiSnapshotReady) markNotificationsRead();
+                    renderBellPopover();
+                    positionBellPopover(btn);
+                });
                 pollPriceAlerts();
             }
             return;
