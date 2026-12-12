@@ -2773,6 +2773,28 @@ async function flushAccountUiQueue() {
             if (!response.ok && !(response.status === 404 && action.method === 'PATCH')) {
                 throw new Error(`Account sync failed (HTTP ${response.status})`);
             }
+            if (response.ok && action.method === 'POST' && action.path === '/api/price-alerts') {
+                const savedAlert = await response.json().catch(() => null);
+                if (savedAlert && savedAlert.id) {
+                    const alerts = readLocalList(PRICE_ALERTS_KEY);
+                    const submittedId = String(action.body?.id || '');
+                    const hasSubmittedAlert = alerts.some(item => item.id === submittedId);
+                    const normalizeSymbol = value => String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(USDT|USD)$/, '') + 'USDT';
+                    if (hasSubmittedAlert) {
+                        const reconciled = alerts.filter(item => {
+                            const sameAlert = normalizeSymbol(item.symbol) === normalizeSymbol(savedAlert.symbol)
+                                && item.direction === savedAlert.direction
+                                && String(item.exchange || 'bybit').toLowerCase() === String(savedAlert.exchange || 'bybit').toLowerCase()
+                                && Math.abs(Number(item.nextPrice) - Number(savedAlert.nextPrice)) < Math.max(Number(savedAlert.nextPrice) * 1e-9, 1e-10)
+                                && Math.abs(Number(item.step) - Number(savedAlert.step)) < Math.max(Number(savedAlert.step) * 1e-9, 1e-10);
+                            return item.id !== submittedId && !sameAlert;
+                        });
+                        reconciled.push(savedAlert);
+                        saveLocalList(PRICE_ALERTS_KEY, reconciled);
+                        window.dispatchEvent(new CustomEvent('tradelog:notifications-updated'));
+                    }
+                }
+            }
             // A new change may have been queued while the request was in flight.
             // Remove only the completed action from the latest stored queue.
             const latestQueue = readLocalList(ACCOUNT_UI_QUEUE_KEY);
@@ -2913,6 +2935,7 @@ function setupBellButton() {
     let priceAlertPollActive = false;
     let deleteConfirmOverlay = null;
     const priceSuggestionCache = new Map();
+    let priceAlertFormNotice = '';
 
     function markNotificationsRead() {
         const notifications = readAppNotifications();
@@ -2969,6 +2992,7 @@ function setupBellButton() {
                     <button type="submit"${alerts.length >= MAX_PRICE_ALERTS ? ' disabled' : ''}>${russian ? 'Добавить' : 'Add alert'}</button>
                 </form>
                 ${alerts.length >= MAX_PRICE_ALERTS ? `<p class="price-alert-status">${russian ? `Можно создать не больше ${MAX_PRICE_ALERTS} алертов. Удали один, чтобы добавить новый.` : `You can create up to ${MAX_PRICE_ALERTS} alerts. Remove one to add another.`}</p>` : ''}
+                ${priceAlertFormNotice ? `<p class="price-alert-status" role="status">${escapePositionText(priceAlertFormNotice)}</p>` : ''}
                 ${accountUiSyncError ? `<p class="price-alert-status is-error" data-price-alert-status role="status">${russian ? 'Не удалось синхронизировать с аккаунтом. Проверь интернет и попробуй снова.' : 'Account sync failed. Check your connection and try again.'}</p>` : ''}
                 ${priceAlertPollError ? `<p class="price-alert-status is-error" data-price-alert-status role="status">${escapePositionText(priceAlertPollError)}</p>` : ''}
                 <div class="price-alert-list">${alertRows}</div>
@@ -3239,11 +3263,29 @@ function setupBellButton() {
                     const step = Number(values.get('step'));
                     if (!base || !(target > 0) || !(step > 0)) return;
                     const next = readLocalList(PRICE_ALERTS_KEY);
+                    const symbol = `${base}USDT`;
+                    const direction = values.get('direction') === 'above' ? 'above' : 'below';
+                    const duplicate = next.some(alert => {
+                        const existingSymbol = String(alert.symbol || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(USDT|USD)$/, '') + 'USDT';
+                        return existingSymbol === symbol
+                            && alert.direction === direction
+                            && Math.abs(Number(alert.nextPrice) - target) < Math.max(target * 1e-9, 1e-10)
+                            && Math.abs(Number(alert.step) - step) < Math.max(step * 1e-9, 1e-10)
+                            && String(alert.exchange || 'bybit').toLowerCase() === 'bybit';
+                    });
+                    if (duplicate) {
+                        priceAlertFormNotice = getUserPrefs().language === 'ru'
+                            ? 'Такой алерт уже добавлен.'
+                            : 'This price alert already exists.';
+                        renderBellPopover();
+                        return;
+                    }
+                    priceAlertFormNotice = '';
                     if (next.length >= MAX_PRICE_ALERTS) {
                         renderBellPopover();
                         return;
                     }
-                    const alert = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, symbol: `${base}USDT`, direction: values.get('direction') === 'above' ? 'above' : 'below', nextPrice: target, step, exchange: 'bybit', lastPrice: null };
+                    const alert = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, symbol, direction, nextPrice: target, step, exchange: 'bybit', lastPrice: null };
                     next.push(alert);
                     saveLocalList(PRICE_ALERTS_KEY, next);
                     persistAccountUiChange('POST', '/api/price-alerts', {

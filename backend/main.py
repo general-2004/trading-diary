@@ -255,6 +255,10 @@ def get_price_alerts(db: Session = Depends(get_db), user: User = Depends(get_cur
 def create_price_alert(payload: PriceAlertPayload, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     if payload.direction not in ("above", "below"):
         raise HTTPException(status_code=400, detail="Direction must be above or below")
+    base_symbol = re.sub(r"[^A-Z0-9]", "", payload.symbol.upper())
+    base_symbol = re.sub(r"(USDT|USD)$", "", base_symbol)
+    symbol = f"{base_symbol}USDT"
+    exchange = payload.exchange.strip().lower()
     # Serialize alert creation per account so parallel requests cannot exceed the cap.
     db.query(User).filter(User.id == user.id).with_for_update().first()
     existing = db.query(PriceAlert).filter(PriceAlert.id == payload.id).first()
@@ -262,12 +266,29 @@ def create_price_alert(payload: PriceAlertPayload, db: Session = Depends(get_db)
         if existing.user_id != user.id:
             raise HTTPException(status_code=409, detail="Price alert ID already exists")
         return _price_alert_payload(existing)
+    price_tolerance = max(abs(payload.next_price) * 1e-9, 1e-10)
+    step_tolerance = max(abs(payload.step) * 1e-9, 1e-10)
+    duplicates = db.query(PriceAlert).filter(
+        PriceAlert.user_id == user.id,
+        PriceAlert.symbol == symbol,
+        PriceAlert.direction == payload.direction,
+        PriceAlert.exchange == exchange,
+        func.abs(PriceAlert.next_price - payload.next_price) < price_tolerance,
+        func.abs(PriceAlert.step - payload.step) < step_tolerance,
+    ).order_by(PriceAlert.created_at.asc()).all()
+    if duplicates:
+        canonical_alert = duplicates[0]
+        for redundant_alert in duplicates[1:]:
+            db.delete(redundant_alert)
+        if len(duplicates) > 1:
+            db.commit()
+        return _price_alert_payload(canonical_alert)
     alert_count = db.query(PriceAlert).filter(PriceAlert.user_id == user.id).count()
     if alert_count >= MAX_PRICE_ALERTS_PER_USER:
         raise HTTPException(status_code=409, detail=f"You can have at most {MAX_PRICE_ALERTS_PER_USER} price alerts")
     alert = PriceAlert(
-        id=payload.id, user_id=user.id, symbol=payload.symbol.strip().upper(), direction=payload.direction,
-        next_price=payload.next_price, step=payload.step, exchange=payload.exchange.strip().lower(), last_price=payload.last_price,
+        id=payload.id, user_id=user.id, symbol=symbol, direction=payload.direction,
+        next_price=payload.next_price, step=payload.step, exchange=exchange, last_price=payload.last_price,
     )
     db.add(alert)
     db.commit()
