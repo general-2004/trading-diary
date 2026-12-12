@@ -3173,7 +3173,10 @@ function setupBellButton() {
             console.debug('Price alerts are temporarily unavailable:', error.message);
         } finally {
             priceAlertPollActive = false;
-            if (shouldRender) refreshNotificationBell();
+            if (shouldRender) {
+                if (bellPopover && !bellPopover.hidden) markNotificationsRead();
+                else refreshNotificationBell();
+            }
             if (bellPopover && !bellPopover.hidden && (shouldRender || previousPollError !== priceAlertPollError)) renderBellPopover();
         }
     }
