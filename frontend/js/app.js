@@ -2750,6 +2750,14 @@ function saveLocalList(key, items) {
     try { localStorage.setItem(key, JSON.stringify(Array.isArray(items) ? items : [])); } catch {}
 }
 
+function accountUiItemsMatch(left, right, fields) {
+    const normalize = (items) => items.map(item => fields.map(field => {
+        const value = item[field];
+        return field === 'createdAt' ? new Date(value || 0).getTime() : value;
+    })).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+    return JSON.stringify(normalize(left)) === JSON.stringify(normalize(right));
+}
+
 async function flushAccountUiQueue() {
     if (accountUiQueueFlushPromise) return accountUiQueueFlushPromise;
     accountUiQueueFlushPromise = (async () => {
@@ -2808,12 +2816,17 @@ function synchronizeAccountUiState() {
             rerunAfterSync = true;
             return;
         }
+        const notificationsChanged = !accountUiItemsMatch(readLocalList(APP_NOTIFICATIONS_KEY), notifications,
+            ['id', 'title', 'detail', 'type', 'read', 'createdAt']);
+        const alertsVisibleChanged = !accountUiItemsMatch(readLocalList(PRICE_ALERTS_KEY), alerts,
+            ['id', 'symbol', 'direction', 'nextPrice', 'step', 'exchange']);
+        const hadSyncError = Boolean(accountUiSyncError);
         saveLocalList(APP_NOTIFICATIONS_KEY, notifications);
         saveLocalList(PRICE_ALERTS_KEY, alerts);
         accountUiSnapshotReady = true;
         accountUiSyncError = '';
-        refreshNotificationBell();
-        window.dispatchEvent(new CustomEvent('tradelog:notifications-updated'));
+        if (notificationsChanged) refreshNotificationBell();
+        if (notificationsChanged || alertsVisibleChanged || hadSyncError) window.dispatchEvent(new CustomEvent('tradelog:notifications-updated'));
       } catch (error) {
         accountUiSyncError = error.message;
         window.dispatchEvent(new CustomEvent('tradelog:account-ui-sync-error', { detail: error.message }));
@@ -2840,9 +2853,6 @@ function readAppNotifications() {
         }
         return true;
     });
-    if (current.length !== stored.length) {
-        try { localStorage.setItem(APP_NOTIFICATIONS_KEY, JSON.stringify(current)); } catch {}
-    }
     return current;
 }
 
@@ -2866,7 +2876,7 @@ function refreshNotificationBell() {
     });
 }
 
-function addAppNotification(title, detail, type = 'info', notificationId = '') {
+function addAppNotification(title, detail, type = 'info', notificationId = '', deferUiRefresh = false) {
     const items = readAppNotifications();
     if (type === 'price') {
         const duplicate = items.some(item => item.type === 'price'
@@ -2878,8 +2888,10 @@ function addAppNotification(title, detail, type = 'info', notificationId = '') {
     items.unshift(item);
     try { localStorage.setItem(APP_NOTIFICATIONS_KEY, JSON.stringify(items.slice(0, 60))); } catch {}
     persistAccountUiChange('POST', '/api/notifications', { ...item, created_at: item.createdAt });
-    refreshNotificationBell();
-    window.dispatchEvent(new CustomEvent('tradelog:notifications-updated'));
+    if (!deferUiRefresh) {
+        refreshNotificationBell();
+        window.dispatchEvent(new CustomEvent('tradelog:notifications-updated'));
+    }
     return true;
 }
 
@@ -3064,7 +3076,7 @@ function setupBellButton() {
     }
 
     async function pollPriceAlerts() {
-        if (priceAlertPollActive) return;
+        if (priceAlertPollActive || !accountUiSnapshotReady) return;
         const alerts = readLocalList(PRICE_ALERTS_KEY);
         const groups = new Map();
         alerts.forEach(alert => {
@@ -3074,6 +3086,8 @@ function setupBellButton() {
         });
         if (!groups.size) return;
         priceAlertPollActive = true;
+        let shouldRender = false;
+        const previousPollError = priceAlertPollError;
         try {
             for (const [exchange, symbols] of groups) {
                 const query = new URLSearchParams({ exchange, symbols: [...symbols].join(',') });
@@ -3104,12 +3118,13 @@ function setupBellButton() {
                         : (level) => hasPreviousPrice ? previous < level && price >= level : price >= level;
                     while (crossings < 20 && crossed(threshold)) {
                         const russian = getUserPrefs().language === 'ru';
-                        addAppNotification(
+                        if (addAppNotification(
                             russian ? `${alert.symbol}: цена ${falling ? 'ниже' : 'выше'} ${formatPositionPrice(threshold)}` : `${alert.symbol} price ${falling ? 'below' : 'above'} ${formatPositionPrice(threshold)}`,
                             russian ? `Текущая цена: ${formatPositionPrice(price)}. Шаг оповещения: ${formatPositionPrice(alert.step)}.` : `Current price: ${formatPositionPrice(price)}. Alert step: ${formatPositionPrice(alert.step)}.`,
                             'price',
-                            `price-${alert.id}-${threshold}`
-                        );
+                            `price-${alert.id}-${threshold}`,
+                            true
+                        )) shouldRender = true;
                         threshold = Math.max(0, threshold + (falling ? -1 : 1) * Number(alert.step));
                         crossings += 1;
                     }
@@ -3135,7 +3150,8 @@ function setupBellButton() {
             console.debug('Price alerts are temporarily unavailable:', error.message);
         } finally {
             priceAlertPollActive = false;
-            if (bellPopover && !bellPopover.hidden) renderBellPopover();
+            if (shouldRender) refreshNotificationBell();
+            if (bellPopover && !bellPopover.hidden && (shouldRender || previousPollError !== priceAlertPollError)) renderBellPopover();
         }
     }
 
@@ -3224,6 +3240,7 @@ function setupBellButton() {
                     if (accountUiSnapshotReady) markNotificationsRead();
                     renderBellPopover();
                     positionBellPopover(btn);
+                    pollPriceAlerts();
                 });
                 pollPriceAlerts();
             }
