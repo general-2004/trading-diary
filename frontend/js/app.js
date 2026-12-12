@@ -2698,6 +2698,7 @@ function initHeaderControls(onRangeChange) {
 
 const APP_NOTIFICATIONS_KEY = 'tradelog_notifications_v1';
 const PRICE_ALERTS_KEY = 'tradelog_price_alerts_v1';
+const MAX_PRICE_ALERTS = 6;
 const ACCOUNT_UI_SYNC_KEY = 'tradelog_account_ui_sync_v1';
 const ACCOUNT_UI_QUEUE_KEY = 'tradelog_account_ui_queue_v1';
 let accountUiSyncActive = false;
@@ -2774,8 +2775,12 @@ async function synchronizeAccountUiState() {
                 });
                 if (!response.ok) throw new Error(`Could not migrate notification (HTTP ${response.status})`);
             }
-            for (const alert of readLocalList(PRICE_ALERTS_KEY)) {
-                if (serverAlertIds.has(String(alert.id))) continue;
+            const localAlerts = readLocalList(PRICE_ALERTS_KEY);
+            const alertMigrationCapacity = Math.max(0, MAX_PRICE_ALERTS - alerts.length);
+            const alertsToMigrate = localAlerts
+                .filter(alert => !serverAlertIds.has(String(alert.id)))
+                .slice(0, alertMigrationCapacity);
+            for (const alert of alertsToMigrate) {
                 const response = await fetch(`${API_BASE_URL}/api/price-alerts`, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -2929,14 +2934,15 @@ function setupBellButton() {
             <div class="notification-popover-header"><strong>${russian ? 'Уведомления' : 'Notifications'}</strong><div class="notification-header-actions"><button type="button" data-clear-all-notifications${notifications.length ? '' : ' disabled'}>${russian ? 'Очистить все' : 'Clear all'}</button><button type="button" data-mark-notifications-read>${russian ? 'Прочитать все' : 'Mark all read'}</button></div></div>
             <div class="notification-list">${notificationRows}</div>
             <section class="price-alerts-section">
-                <div class="price-alerts-heading"><strong>${russian ? 'Ценовые оповещения' : 'Price alerts'}</strong><span>${russian ? 'BTC: 1 000 · ETH: 100' : 'BTC: 1,000 · ETH: 100'}</span></div>
+                <div class="price-alerts-heading"><strong>${russian ? 'Ценовые оповещения' : 'Price alerts'}</strong><span>${alerts.length}/${MAX_PRICE_ALERTS}</span></div>
                 <form class="price-alert-form">
                     <label>${russian ? 'Монета' : 'Coin'}<input name="symbol" required value="BTC" maxlength="16" placeholder="BTC"></label>
                     <label>${russian ? 'Цена' : 'Price'}<input name="target" type="number" min="0" step="any" required placeholder="${russian ? 'Примерная цена' : 'Approx. price'}"></label>
                     <label>${russian ? 'Направление' : 'Direction'}<select name="direction"><option value="below">${russian ? 'Ниже' : 'Below'}</option><option value="above">${russian ? 'Выше' : 'Above'}</option></select></label>
                     <label>${russian ? 'Шаг' : 'Step'}<input name="step" type="number" min="0.00000001" step="any" required value="1000"></label>
-                    <button type="submit">${russian ? 'Добавить' : 'Add alert'}</button>
+                    <button type="submit"${alerts.length >= MAX_PRICE_ALERTS ? ' disabled' : ''}>${russian ? 'Добавить' : 'Add alert'}</button>
                 </form>
+                ${alerts.length >= MAX_PRICE_ALERTS ? `<p class="price-alert-status">${russian ? `Можно создать не больше ${MAX_PRICE_ALERTS} алертов. Удали один, чтобы добавить новый.` : `You can create up to ${MAX_PRICE_ALERTS} alerts. Remove one to add another.`}</p>` : ''}
                 ${accountUiSyncError ? `<p class="price-alert-status is-error" data-price-alert-status role="status">${russian ? 'Не удалось синхронизировать с аккаунтом. Проверь интернет и попробуй снова.' : 'Account sync failed. Check your connection and try again.'}</p>` : ''}
                 ${priceAlertPollError ? `<p class="price-alert-status is-error" data-price-alert-status role="status">${escapePositionText(priceAlertPollError)}</p>` : ''}
                 <div class="price-alert-list">${alertRows}</div>
@@ -3178,6 +3184,10 @@ function setupBellButton() {
                     const step = Number(values.get('step'));
                     if (!base || !(target > 0) || !(step > 0)) return;
                     const next = readLocalList(PRICE_ALERTS_KEY);
+                    if (next.length >= MAX_PRICE_ALERTS) {
+                        renderBellPopover();
+                        return;
+                    }
                     const alert = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, symbol: `${base}USDT`, direction: values.get('direction') === 'above' ? 'above' : 'below', nextPrice: target, step, exchange: 'bybit', lastPrice: null };
                     next.push(alert);
                     saveLocalList(PRICE_ALERTS_KEY, next);

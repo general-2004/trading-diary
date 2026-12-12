@@ -4704,9 +4704,10 @@ a:hover,
 .price-alert-form input:focus,
 .price-alert-form select:focus { border-color: #42cfa1; }
 .price-alert-form button { min-height: 32px; padding: 0 9px; border: 1px solid #5ce1a6; border-radius: 6px; background: #5ce1a6; color: #07140f; font-size: 10px; font-weight: 700; cursor: pointer; }
+.price-alert-form button:disabled { border-color: #3a474c; background: #263137; color: #84919a; cursor: not-allowed; }
 .price-alert-status { margin: 8px 0 0; color: #91a0aa; font-size: 10px; line-height: 1.4; }
 .price-alert-status.is-error { color: #ffb454; }
-.price-alert-list { display: grid; gap: 5px; margin-top: 9px; }
+.price-alert-list { display: grid; max-height: 190px; gap: 5px; margin-top: 9px; overflow-y: auto; overscroll-behavior: contain; }
 .price-alert-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 8px; border: 1px solid rgba(255,255,255,.07); border-radius: 7px; background: rgba(255,255,255,.02); }
 .price-alert-row > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
 .price-alert-row strong { color: #dce5e9; font-size: 11px; }
