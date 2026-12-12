@@ -2773,8 +2773,10 @@ async function flushAccountUiQueue() {
             if (!response.ok && !(response.status === 404 && action.method === 'PATCH')) {
                 throw new Error(`Account sync failed (HTTP ${response.status})`);
             }
-            queue.shift();
-            saveLocalList(ACCOUNT_UI_QUEUE_KEY, queue);
+            // A new change may have been queued while the request was in flight.
+            // Remove only the completed action from the latest stored queue.
+            const latestQueue = readLocalList(ACCOUNT_UI_QUEUE_KEY);
+            saveLocalList(ACCOUNT_UI_QUEUE_KEY, latestQueue.filter(item => item.id !== action.id));
         }
     })().finally(() => { accountUiQueueFlushPromise = null; });
     return accountUiQueueFlushPromise;
@@ -2841,11 +2843,10 @@ function synchronizeAccountUiState() {
 
 function readAppNotifications() {
     const stored = readLocalList(APP_NOTIFICATIONS_KEY);
-    const today = new Date().toDateString();
     const seenPriceNotifications = new Map();
     const current = stored.filter(item => {
         const created = new Date(item.createdAt || 0);
-        if (Number.isNaN(created.getTime()) || created.toDateString() !== today) return false;
+        if (Number.isNaN(created.getTime())) return false;
         if (item.type === 'price') {
             const previous = seenPriceNotifications.get(item.title);
             if (Number.isFinite(previous) && Math.abs(previous - created.getTime()) < 180_000) return false;
@@ -2954,7 +2955,7 @@ function setupBellButton() {
                 <button type="button" class="notification-delete" data-delete-notification="${escapePositionText(item.id)}" aria-label="${russian ? 'Удалить уведомление' : 'Delete notification'}" title="${russian ? 'Удалить уведомление' : 'Delete notification'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5"/></svg></button>
             </article>`).join('') : `<p class="notification-empty">${russian ? 'Пока нет уведомлений.' : 'No notifications yet.'}</p>`;
         const alertRows = alerts.length ? alerts.map(alert => `
-            <div class="price-alert-row"><div><strong>${escapePositionText(alert.symbol)}</strong><span>${alert.direction === 'below' ? (russian ? 'Ниже' : 'Below') : (russian ? 'Выше' : 'Above')} ${formatPositionPrice(alert.nextPrice)} · ${russian ? 'шаг' : 'step'} ${formatPositionPrice(alert.step)}</span></div><button type="button" data-remove-price-alert="${escapePositionText(alert.id)}" aria-label="${russian ? 'Удалить оповещение' : 'Remove alert'}">×</button></div>`).join('') : `<p class="notification-empty">${russian ? 'Ценовые оповещения ещё не добавлены.' : 'No price alerts added yet.'}</p>`;
+            <div class="price-alert-row"><div><strong>${escapePositionText(alert.symbol)}</strong><span>${russian ? 'Следующий уровень:' : 'Next:'} ${alert.direction === 'below' ? (russian ? 'ниже' : 'below') : (russian ? 'выше' : 'above')} ${formatPositionPrice(alert.nextPrice)} · ${russian ? 'шаг' : 'step'} ${formatPositionPrice(alert.step)}</span></div><button type="button" data-remove-price-alert="${escapePositionText(alert.id)}" aria-label="${russian ? 'Удалить оповещение' : 'Remove alert'}">×</button></div>`).join('') : `<p class="notification-empty">${russian ? 'Ценовые оповещения ещё не добавлены.' : 'No price alerts added yet.'}</p>`;
         bellPopover.innerHTML = `
             <div class="notification-popover-header"><strong>${russian ? 'Уведомления' : 'Notifications'}</strong><div class="notification-header-actions"><button type="button" data-clear-all-notifications${notifications.length ? '' : ' disabled'}>${russian ? 'Очистить все' : 'Clear all'}</button><button type="button" data-mark-notifications-read${accountUiSnapshotReady ? '' : ' disabled'}>${russian ? 'Прочитать все' : 'Mark all read'}</button></div></div>
             <div class="notification-list">${notificationRows}</div>
@@ -3112,6 +3113,13 @@ function setupBellButton() {
                     let threshold = Number(alert.nextPrice);
                     let crossings = 0;
                     const hasPreviousPrice = Number.isFinite(previous) && previous > 0;
+                    if (!hasPreviousPrice) {
+                        // Establish a baseline on the first quote. Do not treat
+                        // an already-passed target as a fresh crossing.
+                        alert.lastPrice = price;
+                        changed = true;
+                        continue;
+                    }
                     const falling = alert.direction === 'below';
                     const crossed = falling
                         ? (level) => hasPreviousPrice ? previous > level && price <= level : price <= level
