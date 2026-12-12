@@ -765,7 +765,7 @@ function openProModal(key) {
         modal.id = 'pro-feature-overlay';
         modal.className = 'pro-modal-backdrop';
         modal.hidden = true;
-        modal.innerHTML = `<div class="pro-modal-card" role="dialog" aria-modal="true"><button type="button" class="pro-modal-close" data-overlay-close aria-label="Close">&times;</button><div class="lock-icon-badge"><i class="fi fi-rr-lock"></i></div><h3 data-overlay-title>Choose your plan</h3><p data-overlay-desc>Start free or choose a Pro subscription. Plan selection is in demo mode for now.</p><div class="pro-plan-options"><button type="button" class="pro-plan-card" data-choose-plan="free"><span class="pro-plan-name" data-plan-name="free">Free</span><strong>$0</strong><span class="pro-plan-period" data-plan-period="free">forever</span><span class="pro-plan-action" data-plan-action="free">Continue with Free</span></button><button type="button" class="pro-plan-card pro-plan-card-featured" data-choose-plan="monthly"><span class="pro-plan-name" data-plan-name="monthly">Pro · Monthly</span><strong>$9.99</strong><span class="pro-plan-period" data-plan-period="monthly">per month</span><span class="pro-plan-action" data-plan-action="monthly">Choose monthly</span></button><button type="button" class="pro-plan-card" data-choose-plan="yearly"><span class="pro-plan-name" data-plan-name="yearly">Pro · Yearly</span><strong>$89.99</strong><span class="pro-plan-period" data-plan-period="yearly">per year</span><span class="pro-plan-action" data-plan-action="yearly">Choose yearly</span></button></div><p class="pro-billing-note" data-billing-note>Demo plan switch only. Payment processing is not connected yet.</p><div class="pro-modal-actions"><button type="button" class="pro-modal-secondary" data-overlay-close>Close</button></div></div>`;
+        modal.innerHTML = `<div class="pro-modal-card" role="dialog" aria-modal="true"><button type="button" class="pro-modal-close" data-overlay-close aria-label="Close">&times;</button><div class="lock-icon-badge"><i class="fi fi-rr-lock"></i></div><h3 data-overlay-title>Choose your plan</h3><p data-overlay-desc>Start free or choose a Pro subscription. Plan selection is in demo mode for now.</p><div class="pro-plan-options"><button type="button" class="pro-plan-card" data-choose-plan="free"><span class="pro-plan-name" data-plan-name="free">Free</span><strong>$0</strong><span class="pro-plan-period" data-plan-period="free">forever</span><span class="pro-plan-perks"><span>Manual journal and CSV import</span><span>Sync open positions</span><span>90 days of trade history</span></span><span class="pro-plan-action" data-plan-action="free">Continue with Free</span></button><button type="button" class="pro-plan-card pro-plan-card-featured" data-choose-plan="monthly"><span class="pro-plan-name" data-plan-name="monthly">Pro · Monthly</span><strong>$9.99</strong><span class="pro-plan-period" data-plan-period="monthly">per month</span><span class="pro-plan-perks"><span>Everything in Free</span><span>Sync closed trades</span><span>Full, unlimited trade history</span><span>Balance history and advanced analytics</span></span><span class="pro-plan-action" data-plan-action="monthly">Choose monthly</span></button><button type="button" class="pro-plan-card" data-choose-plan="yearly"><span class="pro-plan-savings">Save 25%</span><span class="pro-plan-name" data-plan-name="yearly">Pro · Yearly</span><strong>$89.99</strong><span class="pro-plan-period" data-plan-period="yearly">per year</span><span class="pro-plan-perks"><span>Everything in Free</span><span>Sync closed trades</span><span>Full, unlimited trade history</span><span>Balance history and advanced analytics</span></span><span class="pro-plan-action" data-plan-action="yearly">Choose yearly</span></button></div><p class="pro-billing-note" data-billing-note>Demo plan switch only. Payment processing is not connected yet.</p><div class="pro-modal-actions"><button type="button" class="pro-modal-secondary" data-overlay-close>Close</button></div></div>`;
         document.body.appendChild(modal);
     }
 
@@ -818,13 +818,13 @@ function updateProPlanCards() {
         if (action && content) action.textContent = selected ? (russian ? 'Текущий план' : 'Current plan') : content.action;
         let perkList = button.querySelector('.pro-plan-perks');
         if (!perkList) {
-            perkList = document.createElement('ul');
+            perkList = document.createElement('span');
             perkList.className = 'pro-plan-perks';
             button.insertBefore(perkList, action || null);
         }
         const planPerks = key === 'free' ? perks.free : perks.pro;
         perkList.replaceChildren(...planPerks.map((perk) => {
-            const item = document.createElement('li');
+            const item = document.createElement('span');
             item.textContent = perk;
             return item;
         }));
