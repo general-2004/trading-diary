@@ -4,6 +4,20 @@ const localApiFallback = ['localhost', '127.0.0.1'].includes(window.location.hos
     : '';
 const API_BASE_URL = String(window.TRADING_DIARY_API_URL || localApiFallback).replace(/\/$/, '');
 const USE_MOCK_SYNC = false;
+const DEMO_DASHBOARD_MODE = new URLSearchParams(window.location.search).get('demo') === '1'
+    && /(?:^|\/)index\.html$/i.test(window.location.pathname);
+const DEMO_DASHBOARD_TRADES = [
+    { id: 'demo-btc-1', external_id: 'demo-btc-1', pair: 'BTCUSDT', direction: 'LONG', entry_price: 64200, exit_price: 65150, pnl: 47.5, strategy: 'FVG', exchange: 'demo', date: new Date(Date.now() - 2 * 86400000).toISOString() },
+    { id: 'demo-eth-1', external_id: 'demo-eth-1', pair: 'ETHUSDT', direction: 'SHORT', entry_price: 3380, exit_price: 3315, pnl: 32.5, strategy: 'Liquidity Sweep', exchange: 'demo', date: new Date(Date.now() - 4 * 86400000).toISOString() },
+    { id: 'demo-sol-1', external_id: 'demo-sol-1', pair: 'SOLUSDT', direction: 'LONG', entry_price: 148, exit_price: 145, pnl: -18, strategy: 'SMC', exchange: 'demo', date: new Date(Date.now() - 6 * 86400000).toISOString() },
+    { id: 'demo-xrp-1', external_id: 'demo-xrp-1', pair: 'XRPUSDT', direction: 'SHORT', entry_price: 0.62, exit_price: 0.59, pnl: 24, strategy: 'Breakout', exchange: 'demo', date: new Date(Date.now() - 8 * 86400000).toISOString() },
+    { id: 'demo-bnb-1', external_id: 'demo-bnb-1', pair: 'BNBUSDT', direction: 'LONG', entry_price: 585, exit_price: 578, pnl: -14, strategy: 'Support & Resistance', exchange: 'demo', date: new Date(Date.now() - 10 * 86400000).toISOString() }
+];
+if (DEMO_DASHBOARD_MODE) {
+    window.apiExchangeTrades = DEMO_DASHBOARD_TRADES;
+    window.activeTradeSource = 'api';
+    window.hasActiveApiTrades = true;
+}
 
 function migrateLegacyBybitTradeDirections(trades) {
     return trades.map((trade) => {
@@ -253,7 +267,7 @@ function readProStatus() {
 }
 const PRO_STATE = readProStatus();
 function enforceApiTradePlanAccess() {
-    if (!PRO_STATE.isPro && window.activeTradeSource === 'api') saveActiveTradeSource('csv');
+    if (!DEMO_DASHBOARD_MODE && !PRO_STATE.isPro && window.activeTradeSource === 'api') saveActiveTradeSource('csv');
 }
 enforceApiTradePlanAccess();
 
@@ -663,7 +677,9 @@ const PRO_MODALS = {
 function applyProLocks() {
     const russian = getUserPrefs().language === 'ru';
     document.querySelectorAll('.user-data p').forEach((label) => {
-        label.textContent = PRO_STATE.isPro
+        label.textContent = DEMO_DASHBOARD_MODE
+            ? (russian ? 'Демо аккаунт' : 'Demo account')
+            : PRO_STATE.isPro
             ? (russian ? 'Pro аккаунт' : 'Pro account')
             : (russian ? 'Бесплатный аккаунт' : 'Free account');
     });
@@ -961,6 +977,7 @@ function getUserPrefs() {
 
 function renderUserPrefs() {
     const prefs = getUserPrefs();
+    const displayName = DEMO_DASHBOARD_MODE ? 'Alex Morgan' : prefs.username;
     const currencySelect = document.getElementById('edit-currency');
     const timeSelect = document.getElementById('edit-time');
     const languageSelect = document.getElementById('edit-language');
@@ -969,19 +986,19 @@ function renderUserPrefs() {
     if (languageSelect) languageSelect.value = prefs.language;
     const welcomeEl = document.getElementById('welcome-title');
 if (welcomeEl) {
-    const firstName = prefs.username.trim().split(/\s+/)[0] || 'Kirill';
+    const firstName = displayName.trim().split(/\s+/)[0] || 'Alex';
     welcomeEl.textContent = prefs.language === 'ru' ? `С возвращением, ${firstName}` : `Welcome back, ${firstName}`;
 }
     updateDashboardPeriodSubtitle();
 
     document.querySelectorAll('.user-data h3').forEach((el) => {
-        el.textContent = prefs.username;
+        el.textContent = displayName;
     });
 
-    const parts = prefs.username.trim().split(/\s+/).filter(Boolean);
+    const parts = displayName.trim().split(/\s+/).filter(Boolean);
     const initials = parts.length > 1
         ? (parts[0][0] + parts[1][0]).toUpperCase()
-        : prefs.username.slice(0, 2).toUpperCase();
+        : displayName.slice(0, 2).toUpperCase();
 
     document.querySelectorAll('.user-initials').forEach((el) => {
         el.textContent = initials || 'KM';
@@ -995,6 +1012,10 @@ if (welcomeEl) {
     if (languageValue) languageValue.textContent = prefs.language === 'ru' ? 'Русский' : 'English';
     applySettingsLanguage(prefs.language);
     applyProLocks();
+    if (DEMO_DASHBOARD_MODE) {
+        document.querySelectorAll('.sidebar-account-email').forEach((el) => { el.textContent = 'alex.morgan@example.com'; });
+        document.querySelectorAll('.user-data p').forEach((el) => { el.textContent = prefs.language === 'ru' ? 'Демо аккаунт' : 'Demo account'; });
+    }
     updateProPlanCards();
 }
 
@@ -4854,6 +4875,13 @@ document.addEventListener('click', (event) => {
     }
 
     window.replaceWithApiTrades = (rawTrades) => {
+        if (DEMO_DASHBOARD_MODE) {
+            window.apiExchangeTrades = DEMO_DASHBOARD_TRADES;
+            window.activeTradeSource = 'api';
+            window.hasActiveApiTrades = true;
+            renderAllApiData(DEMO_DASHBOARD_TRADES);
+            return DEMO_DASHBOARD_TRADES;
+        }
         const incoming = dedupeApiTrades(migrateLegacyBybitTradeDirections(Array.isArray(rawTrades) ? rawTrades : []));
         const previous = dedupeApiTrades(migrateLegacyBybitTradeDirections(Array.isArray(window.apiExchangeTrades) ? window.apiExchangeTrades : []));
         const keyFor = apiTradeKey;
@@ -4915,7 +4943,7 @@ document.addEventListener('click', (event) => {
     // Запускаем после того, как все старые load* уже отработали
     window.addEventListener('load', () => {
         const saved = getTrades();
-        if (saved.length > 0 && window.activeTradeSource === 'api') {
+        if (!DEMO_DASHBOARD_MODE && saved.length > 0 && window.activeTradeSource === 'api') {
             setTimeout(() => renderAllApiData(saved), 50);
         }
     });
