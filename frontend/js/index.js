@@ -4,7 +4,7 @@
         : '';
     const apiBase = String(window.TRADING_DIARY_API_URL || localApiFallback).replace(/\/$/, '');
     const nativeFetch = window.fetch.bind(window);
-    const appScript = new URL('./app.js?v=demo-dashboard-20261213-1', document.currentScript.src).href;
+    const appScript = new URL('./app.js?v=account-avatar-20261214-1', document.currentScript.src).href;
     const AUTH_USER_HINT_KEY = 'tradelog_auth_user_hint_v1';
     if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
         navigator.serviceWorker.register(new URL('sw.js', window.location.href).href).catch(() => {});
@@ -204,12 +204,58 @@
         const profile = document.querySelector('.navigation > .user');
         const oldToggle = profile?.querySelector(':scope > a');
         oldToggle?.remove();
+        const avatar = profile?.querySelector(':scope > .user-initials');
+        if (profile && avatar) {
+            const trigger = document.createElement('button');
+            trigger.type = 'button';
+            trigger.className = 'user-initials user-menu-trigger';
+            trigger.textContent = avatar.textContent;
+            trigger.setAttribute('aria-label', text[locale()].accountMenu);
+            trigger.setAttribute('aria-haspopup', 'true');
+            trigger.setAttribute('aria-expanded', 'false');
+            avatar.replaceWith(trigger);
+
+            const menu = document.createElement('div');
+            menu.className = 'sidebar-account-menu';
+            menu.hidden = true;
+            menu.setAttribute('aria-label', text[locale()].accountMenu);
+            const displayEmail = new URLSearchParams(window.location.search).get('demo') === '1'
+                && /(?:^|\/)index\.html$/i.test(window.location.pathname)
+                ? 'alex.morgan@example.com'
+                : user.email;
+            const email = document.createElement('span');
+            email.className = 'sidebar-account-email';
+            email.textContent = displayEmail;
+            const signout = createSignoutButton('sidebar-signout');
+            signout.textContent = text[locale()].logout;
+            menu.append(email, signout);
+            profile.append(menu);
+
+            trigger.addEventListener('click', (event) => {
+                event.stopPropagation();
+                const isOpening = menu.hidden;
+                menu.hidden = !isOpening;
+                trigger.setAttribute('aria-expanded', String(isOpening));
+                if (isOpening) positionAccountMenu(trigger, menu);
+            });
+            document.addEventListener('click', (event) => {
+                if (!menu.hidden && !menu.contains(event.target) && event.target !== trigger) {
+                    menu.hidden = true;
+                    trigger.setAttribute('aria-expanded', 'false');
+                }
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && !menu.hidden) {
+                    menu.hidden = true;
+                    trigger.setAttribute('aria-expanded', 'false');
+                    trigger.focus();
+                }
+            });
+            window.addEventListener('resize', () => positionAccountMenu(trigger, menu));
+        }
         const sidebarUserData = profile?.querySelector('.user-data');
         if (sidebarUserData) {
-            const sidebarEmail = document.createElement('span');
-            sidebarEmail.className = 'sidebar-account-email';
-            sidebarEmail.textContent = user.email;
-            sidebarUserData.append(sidebarEmail, createSignoutButton('sidebar-signout'));
+            sidebarUserData.querySelector('.sidebar-account-email, .sidebar-signout')?.remove();
         }
         const settingsUserData = document.querySelector('#user-settings .user-data');
         if (settingsUserData) {
@@ -232,6 +278,22 @@
             window.dispatchEvent(new Event('load'));
         }, { once: true });
         document.body.appendChild(script);
+    }
+
+    function positionAccountMenu(trigger, menu) {
+        if (menu.hidden) return;
+        const rect = trigger.getBoundingClientRect();
+        const width = menu.offsetWidth;
+        const height = menu.offsetHeight;
+        const isMobile = window.matchMedia('(max-width: 600px)').matches;
+        const left = isMobile
+            ? Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12))
+            : Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+        const top = isMobile
+            ? Math.max(12, Math.min(rect.bottom + 8, window.innerHeight - height - 12))
+            : Math.max(12, Math.min(rect.top - height - 8, window.innerHeight - height - 12));
+        menu.style.left = `${left}px`;
+        menu.style.top = `${top}px`;
     }
 
     function logout() {

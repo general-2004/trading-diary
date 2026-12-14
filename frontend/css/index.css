@@ -3930,9 +3930,14 @@ body { background: #0f172a; color: #f8fafc; font-size: 16px; }
     --dark-green: rgba(92,225,166,.12);
 }
 
-/* Account actions sit directly below the plan label in the sidebar. */
-.sidebar-account-email { display: block; max-width: 100%; overflow: hidden; color: #84919b; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar-signout { margin-top: 5px; padding: 5px 10px; border: 1px solid var(--border-strong); border-radius: 7px; background: #171f25; color: #c4cdd3; font: inherit; font-size: 11px; line-height: 1.2; cursor: pointer; }
+/* Account details are revealed from the avatar button. */
+.navigation > .user { position: relative; }
+.user-menu-trigger { appearance: none; font-family: inherit; cursor: pointer; transition: border-color .16s ease, background .16s ease; }
+.user-menu-trigger:hover, .user-menu-trigger:focus-visible { border-color: rgba(92,225,166,.55); background: rgba(92,225,166,.2); outline: none; }
+.sidebar-account-menu { position: fixed; z-index: 300; box-sizing: border-box; display: flex; width: 250px; max-width: calc(100vw - 24px); flex-direction: column; gap: 10px; padding: 13px; border: 1px solid var(--border-strong); border-radius: 12px; background: #12171c; box-shadow: 0 12px 32px rgba(0,0,0,.32); }
+.sidebar-account-menu[hidden] { display: none !important; }
+.sidebar-account-email { display: block; max-width: 100%; overflow: hidden; color: #a3afb7; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-signout { align-self: flex-start; min-height: 34px; padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: 7px; background: #171f25; color: #c4cdd3; font: inherit; font-size: 12px; line-height: 1.2; cursor: pointer; }
 .sidebar-signout:hover { border-color: rgba(248,113,113,.42); background: rgba(248,113,113,.09); color: #ff777d; }
 .settings-account-email { display: none; max-width: 100%; overflow-wrap: anywhere; color: #84919b; font-size: 11px; line-height: 1.4; }
 .settings-signout { align-self: flex-start; margin-top: 5px; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 7px; background: #171f25; color: #c4cdd3; font: inherit; font-size: 11px; line-height: 1.2; cursor: pointer; }
@@ -4875,4 +4880,10 @@ a:hover,
     .data-block { padding: 10px 8px; }
     .setup-row { grid-template-columns: minmax(0, 1fr) minmax(48px, .65fr) minmax(48px, .9fr) 31px; gap: 4px; }
     .trade-advanced-filters { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+    .navigation { overflow: visible !important; }
+    .navigation > .user > .user-initials { display: grid !important; width: 32px; height: 32px; }
+    .navigation > .user > .user-data { display: none !important; }
 }
