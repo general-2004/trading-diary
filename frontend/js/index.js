@@ -4,7 +4,7 @@
         : '';
     const apiBase = String(window.TRADING_DIARY_API_URL || localApiFallback).replace(/\/$/, '');
     const nativeFetch = window.fetch.bind(window);
-    const appScript = new URL('./app.js?v=account-avatar-20261214-1', document.currentScript.src).href;
+    const appScript = new URL('./app.js?v=footer-20261214-1', document.currentScript.src).href;
     const AUTH_USER_HINT_KEY = 'tradelog_auth_user_hint_v1';
     if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
         navigator.serviceWorker.register(new URL('sw.js', window.location.href).href).catch(() => {});
@@ -19,7 +19,10 @@
             passwordHint: 'At least 12 characters', submitLogin: 'Sign in', submitRegister: 'Create account',
             switchLogin: 'Already have an account? Sign in', switchRegister: 'New to TradeLog? Create an account',
             logout: 'Sign out', accountMenu: 'Account menu', network: 'Could not reach the server. Try again.', invalid: 'Email or password is incorrect.',
-            generic: 'Something went wrong. Please try again.'
+            generic: 'Something went wrong. Please try again.', footerTagline: 'A focused journal for reviewing your trades and improving your process.',
+            product: 'Product', account: 'Account', getStarted: 'Get started', dashboard: 'Dashboard',
+            tradeHistory: 'Trade History', analytics: 'Analytics', settings: 'Settings', importCsv: 'Import CSV', plans: 'Plans',
+            footerNote: 'Your trading journal, organized around your process.'
         },
         ru: {
             title: 'Добро пожаловать в TradeLog', subtitle: 'Создайте аккаунт, чтобы журнал сделок был доступен только вам.',
@@ -27,7 +30,10 @@
             passwordHint: 'Не менее 12 символов', submitLogin: 'Войти', submitRegister: 'Создать аккаунт',
             switchLogin: 'Уже есть аккаунт? Войти', switchRegister: 'Впервые в TradeLog? Создать аккаунт',
             logout: 'Выйти', accountMenu: 'Меню аккаунта', network: 'Не удалось связаться с сервером. Попробуйте ещё раз.', invalid: 'Неверная почта или пароль.',
-            generic: 'Что-то пошло не так. Попробуйте ещё раз.'
+            generic: 'Что-то пошло не так. Попробуйте ещё раз.', footerTagline: 'Удобный журнал для анализа сделок и улучшения торгового процесса.',
+            product: 'Продукт', account: 'Аккаунт', getStarted: 'Начать', dashboard: 'Панель',
+            tradeHistory: 'История сделок', analytics: 'Аналитика', settings: 'Настройки', importCsv: 'Импорт CSV', plans: 'Тарифы',
+            footerNote: 'Торговый журнал, который помогает держать процесс под контролем.'
         }
     };
 
@@ -268,6 +274,7 @@
                 signout.addEventListener('click', logout);
             }
         }
+        mountSiteFooter();
         const script = document.createElement('script');
         script.dataset.tradelogApp = 'true';
         script.src = appScript;
@@ -294,6 +301,76 @@
             : Math.max(12, Math.min(rect.top - height - 8, window.innerHeight - height - 12));
         menu.style.left = `${left}px`;
         menu.style.top = `${top}px`;
+    }
+
+    function mountSiteFooter() {
+        const main = document.querySelector('.dashboard-container > .main');
+        if (!main || main.querySelector('.site-footer')) return;
+        const copy = text[locale()];
+        const footer = document.createElement('footer');
+        footer.className = 'site-footer';
+        footer.setAttribute('aria-label', text[locale()].product);
+
+        const brand = document.createElement('div');
+        brand.className = 'site-footer-brand';
+        brand.innerHTML = '<a class="brand-link" href="index.html" aria-label="TradeLog home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-name">Trade<span>Log</span></span></a>';
+        const tagline = document.createElement('p');
+        tagline.textContent = copy.footerTagline;
+        brand.append(tagline);
+
+        const makeColumn = (title, items) => {
+            const column = document.createElement('div');
+            column.className = 'site-footer-column';
+            const heading = document.createElement('h2');
+            heading.textContent = title;
+            column.append(heading);
+            const list = document.createElement('ul');
+            items.forEach(item => {
+                const li = document.createElement('li');
+                if (item.plans) {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.dataset.openPlans = '';
+                    button.textContent = item.label;
+                    li.append(button);
+                } else {
+                    const link = document.createElement('a');
+                    link.href = item.href;
+                    link.textContent = item.label;
+                    li.append(link);
+                }
+                list.append(li);
+            });
+            column.append(list);
+            return column;
+        };
+
+        footer.append(
+            brand,
+            makeColumn(copy.product, [
+                { label: copy.dashboard, href: 'index.html' },
+                { label: copy.tradeHistory, href: 'trade-history.html' },
+                { label: copy.analytics, href: 'analitics.html' }
+            ]),
+            makeColumn(copy.account, [
+                { label: copy.settings, href: 'settings.html' },
+                { label: copy.importCsv, href: 'log-new-trade.html#csv-import' }
+            ]),
+            makeColumn(copy.getStarted, [
+                { label: copy.plans, plans: true },
+                { label: locale() === 'ru' ? 'Добавить сделку' : 'Log a trade', href: 'log-new-trade.html' }
+            ])
+        );
+
+        const bottom = document.createElement('div');
+        bottom.className = 'site-footer-bottom';
+        const note = document.createElement('span');
+        note.textContent = copy.footerNote;
+        const copyright = document.createElement('span');
+        copyright.textContent = `© ${new Date().getFullYear()} TradeLog`;
+        bottom.append(note, copyright);
+        footer.append(bottom);
+        main.append(footer);
     }
 
     function logout() {
