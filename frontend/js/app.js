@@ -3694,7 +3694,12 @@ function enablePnlCandleInteractions(chart) {
     if (previous) {
         canvas.removeEventListener('wheel', previous.wheel);
         canvas.removeEventListener('dblclick', previous.reset);
+        canvas.removeEventListener('pointerdown', previous.pointerDown);
+        canvas.removeEventListener('pointermove', previous.pointerMove);
+        canvas.removeEventListener('pointerup', previous.pointerEnd);
+        canvas.removeEventListener('pointercancel', previous.pointerEnd);
     }
+    let drag = null;
     const wheel = event => {
         const rect = canvas.getBoundingClientRect();
         const yPixel = event.clientY - rect.top;
@@ -3713,13 +3718,57 @@ function enablePnlCandleInteractions(chart) {
     };
     const reset = () => {
         if (chart.config.type !== 'bar') return;
+        drag = null;
         delete chart.options.scales.y.min;
         delete chart.options.scales.y.max;
         chart.update('none');
     };
+    const pointerDown = event => {
+        const rect = canvas.getBoundingClientRect();
+        const x = event.clientX - rect.left;
+        const y = event.clientY - rect.top;
+        const area = chart.chartArea;
+        if (chart.config.type !== 'bar' || !area || x > area.left + 2 || y < area.top || y > area.bottom) return;
+        event.preventDefault();
+        const scale = chart.scales.y;
+        drag = { pointerId: event.pointerId, startY: y, min: scale.min, max: scale.max };
+        canvas.setPointerCapture?.(event.pointerId);
+        canvas.style.cursor = 'ns-resize';
+    };
+    const pointerMove = event => {
+        const rect = canvas.getBoundingClientRect();
+        const x = event.clientX - rect.left;
+        const y = event.clientY - rect.top;
+        const area = chart.chartArea;
+        if (!drag) {
+            canvas.style.cursor = area && x <= area.left + 2 && y >= area.top && y <= area.bottom ? 'ns-resize' : 'crosshair';
+            return;
+        }
+        if (event.pointerId !== drag.pointerId) return;
+        event.preventDefault();
+        const startSpan = drag.max - drag.min;
+        const factor = Math.max(.15, Math.min(8, Math.exp((y - drag.startY) * .006)));
+        const center = (drag.min + drag.max) / 2;
+        const nextSpan = startSpan * factor;
+        chart.options.scales.y.min = center - nextSpan / 2;
+        chart.options.scales.y.max = center + nextSpan / 2;
+        chart.update('none');
+    };
+    const pointerEnd = event => {
+        if (!drag || (event.pointerId !== undefined && event.pointerId !== drag.pointerId)) return;
+        drag = null;
+        canvas.style.cursor = 'crosshair';
+        if (event.pointerId !== undefined && canvas.hasPointerCapture?.(event.pointerId)) {
+            canvas.releasePointerCapture(event.pointerId);
+        }
+    };
     canvas.addEventListener('wheel', wheel, { passive: false });
     canvas.addEventListener('dblclick', reset);
-    canvas.__pnlCandleHandlers = { wheel, reset };
+    canvas.addEventListener('pointerdown', pointerDown);
+    canvas.addEventListener('pointermove', pointerMove);
+    canvas.addEventListener('pointerup', pointerEnd);
+    canvas.addEventListener('pointercancel', pointerEnd);
+    canvas.__pnlCandleHandlers = { wheel, reset, pointerDown, pointerMove, pointerEnd };
     canvas.style.cursor = 'crosshair';
 }
 
