@@ -3655,22 +3655,23 @@ const cumulativePnlCandlestickPlugin = {
             const element = meta.data[index];
             if (!element) return;
             const x = element.x;
-            const width = Math.max(4, Math.min(13, (element.width || 16) * .68));
+            const slotWidth = chart.chartArea ? chart.chartArea.width / Math.max(candles.length, 1) : 14;
+            const width = Math.max(6, Math.min(14, slotWidth * .72));
             const rising = candle.close >= candle.open;
-            const color = rising ? '#5CE1A6' : '#f87171';
+            const color = rising ? '#55D6A5' : '#F06B78';
             const openY = y.getPixelForValue(candle.open);
             const closeY = y.getPixelForValue(candle.close);
             const highY = y.getPixelForValue(candle.high);
             const lowY = y.getPixelForValue(candle.low);
             ctx.strokeStyle = color;
             ctx.fillStyle = color;
-            ctx.lineWidth = 1.5;
+            ctx.lineWidth = 1.8;
             ctx.beginPath();
             ctx.moveTo(x, highY);
             ctx.lineTo(x, lowY);
             ctx.stroke();
             const bodyTop = Math.min(openY, closeY);
-            const bodyHeight = Math.max(2, Math.abs(closeY - openY));
+            const bodyHeight = Math.max(3, Math.abs(closeY - openY));
             ctx.fillRect(x - width / 2, bodyTop, width, bodyHeight);
         });
         const active = chart.tooltip?.getActiveElements?.()[0];
@@ -3833,6 +3834,17 @@ function buildCumulativePnlSeries(trades, rate) {
     });
 }
 
+function formatCompactChartMoney(value, currency) {
+    const config = CURRENCY_RATES[currency] || CURRENCY_RATES.USD;
+    const converted = Number(value) * config.rate;
+    const abs = Math.abs(converted);
+    const sign = converted < 0 ? '-' : '';
+    const unit = config.code === 'USDT' ? ' USDT' : config.symbol;
+    if (abs >= 1000000) return `${sign}${unit}${(abs / 1000000).toFixed(1)}m`;
+    if (abs >= 1000) return `${sign}${unit}${(abs / 1000).toFixed(abs >= 10000 ? 0 : 1)}k`;
+    return formatMoneyByCurrency(value, currency);
+}
+
 function renderDashboardPnlChart(trades) {
     const canvas = document.getElementById('pnlChart');
     if (!canvas || typeof Chart === 'undefined') return;
@@ -3861,18 +3873,20 @@ function renderDashboardPnlChart(trades) {
                 layout: { padding: { left: 10, right: 6 } },
                 plugins: {
                     legend: { display: false },
-                    tooltip: { callbacks: { label: context => {
+                    tooltip: {
+                        backgroundColor: 'rgba(10, 15, 19, .97)',
+                        titleColor: '#eaf0f3', bodyColor: '#c4cdd2',
+                        borderColor: 'rgba(138, 155, 165, .24)', borderWidth: 1,
+                        displayColors: false, padding: 10,
+                        callbacks: { label: context => {
                         const candle = candles[context.dataIndex];
                         if (!candle) return '';
-                        return [
-                            `Low: ${formatMoneyByCurrency(candle.low, currency)}`,
-                            `High: ${formatMoneyByCurrency(candle.high, currency)}`
-                        ];
+                        return `Low ${formatMoneyByCurrency(candle.low, currency)}  ·  High ${formatMoneyByCurrency(candle.high, currency)}`;
                     } } }
                 },
                 scales: {
-                    x: { offset: true, grid: { display: false }, ticks: { color: '#9ca3af', autoSkip: true, maxTicksLimit: 7, maxRotation: 0, minRotation: 0, padding: 12 } },
-                    y: { grid: { color: 'rgba(255,255,255,.06)' }, ticks: { color: '#9ca3af' } }
+                    x: { offset: true, grid: { display: false }, border: { display: false }, ticks: { color: '#87949d', autoSkip: true, maxTicksLimit: 6, maxRotation: 0, minRotation: 0, padding: 12 } },
+                    y: { position: 'left', grid: { color: 'rgba(148,163,184,.075)', drawTicks: false }, border: { display: false }, ticks: { color: '#9aa7af', font: { size: 10 }, padding: 9, maxTicksLimit: 7, callback: value => formatCompactChartMoney(value, currency) } }
                 }
             },
             plugins: [cumulativePnlCandlestickPlugin]
