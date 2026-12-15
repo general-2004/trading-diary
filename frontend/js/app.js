@@ -3673,9 +3673,54 @@ const cumulativePnlCandlestickPlugin = {
             const bodyHeight = Math.max(2, Math.abs(closeY - openY));
             ctx.fillRect(x - width / 2, bodyTop, width, bodyHeight);
         });
+        const active = chart.tooltip?.getActiveElements?.()[0];
+        if (active && chart.chartArea) {
+            ctx.strokeStyle = 'rgba(190, 205, 215, .52)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 4]);
+            ctx.beginPath();
+            ctx.moveTo(active.element.x, chart.chartArea.top);
+            ctx.lineTo(active.element.x, chart.chartArea.bottom);
+            ctx.stroke();
+        }
         ctx.restore();
     }
 };
+
+function enablePnlCandleInteractions(chart) {
+    const canvas = chart.canvas;
+    const previous = canvas.__pnlCandleHandlers;
+    if (previous) {
+        canvas.removeEventListener('wheel', previous.wheel);
+        canvas.removeEventListener('dblclick', previous.reset);
+    }
+    const wheel = event => {
+        const rect = canvas.getBoundingClientRect();
+        const yPixel = event.clientY - rect.top;
+        const area = chart.chartArea;
+        if (!area || yPixel < area.top || yPixel > area.bottom || chart.config.type !== 'bar') return;
+        event.preventDefault();
+        const scale = chart.scales.y;
+        const anchor = scale.getValueForPixel(yPixel);
+        const factor = event.deltaY < 0 ? .85 : 1.18;
+        const min = anchor - (anchor - scale.min) * factor;
+        const max = anchor + (scale.max - anchor) * factor;
+        if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min) return;
+        chart.options.scales.y.min = min;
+        chart.options.scales.y.max = max;
+        chart.update('none');
+    };
+    const reset = () => {
+        if (chart.config.type !== 'bar') return;
+        delete chart.options.scales.y.min;
+        delete chart.options.scales.y.max;
+        chart.update('none');
+    };
+    canvas.addEventListener('wheel', wheel, { passive: false });
+    canvas.addEventListener('dblclick', reset);
+    canvas.__pnlCandleHandlers = { wheel, reset };
+    canvas.style.cursor = 'crosshair';
+}
 
 function buildDailyCumulativePnlCandles(trades, rate, timezone) {
     let cumulative = 0;
@@ -3819,7 +3864,10 @@ function renderDashboardPnlChart(trades) {
                     tooltip: { callbacks: { label: context => {
                         const candle = candles[context.dataIndex];
                         if (!candle) return '';
-                        return `O ${formatMoneyByCurrency(candle.open, currency)}  H ${formatMoneyByCurrency(candle.high, currency)}  L ${formatMoneyByCurrency(candle.low, currency)}  C ${formatMoneyByCurrency(candle.close, currency)}`;
+                        return [
+                            `Low: ${formatMoneyByCurrency(candle.low, currency)}`,
+                            `High: ${formatMoneyByCurrency(candle.high, currency)}`
+                        ];
                     } } }
                 },
                 scales: {
@@ -3829,6 +3877,7 @@ function renderDashboardPnlChart(trades) {
             },
             plugins: [cumulativePnlCandlestickPlugin]
         });
+        enablePnlCandleInteractions(dashboardRangeChart);
     } else {
         dashboardRangeChart = new Chart(canvas.getContext('2d'), { type:'line', data:{ labels: intraday ? undefined : labels, datasets:[{label:'Cumulative PnL',data:intraday ? series : values,borderColor:color,segment:{borderColor:cumulativeTrendSegmentColor},borderWidth:2.5,tension:.42,fill:false,pointRadius:intraday ? (series.length === 1 ? 4 : 2) : 0,pointHoverRadius:5,pointBackgroundColor:intraday ? series.map(point => point.pnl >= 0 ? '#5CE1A6' : '#f87171') : '#0b111e',pointBorderColor:intraday ? series.map(point => point.pnl >= 0 ? '#5CE1A6' : '#f87171') : color,pointBorderWidth:intraday ? 2 : 0}] }, options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{left:10,right:6}},plugins:{legend:{display:false},tooltip:intraday ? {callbacks:{title:items => { const point = items[0]?.raw; return point ? formatBalanceAxisDateTime(point.x, timezone) : ''; }}} : {}},scales:{x:getTradePnlChartXAxis(timezone,labels),y:{grid:{color:'rgba(255,255,255,.06)'},ticks:{color:'#9ca3af'}}}} });
     }
