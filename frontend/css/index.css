@@ -4976,3 +4976,11 @@ a:hover,
     border-color: #303d47 !important;
     box-shadow: inset 0 1px 0 rgba(255,255,255,.055), 0 8px 22px rgba(0,0,0,.15) !important;
 }
+
+.analitics-block-wide.is-pro-locked .balance-preview-chart {
+    inset: 9% 8%;
+    width: 84%;
+    height: 82%;
+    opacity: .58;
+    filter: blur(4px);
+}
