@@ -2806,10 +2806,10 @@ hr {
     margin-bottom: 11px;
 }
 
-.chart-control-stack { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 5px; }
-.chart-style-tabs { padding: 2px; opacity: .88; }
+.chart-control-stack { display: flex; flex: 0 0 auto; flex-direction: column; align-items: stretch; gap: 5px; }
+.chart-style-tabs { width: 100%; padding: 2px; opacity: .88; }
 .chart-style-tabs[hidden] { display: none; }
-.chart-style-tabs button { min-width: 58px; padding: 4px 8px; font-size: 9px; }
+.chart-style-tabs button { min-width: 58px; flex: 1 1 0; padding: 4px 8px; font-size: 9px; }
 .chart-style-tabs button.is-active { background: #18251f; color: #5ce1a6; }
 
 .chart-subtitle,
@@ -3313,12 +3313,14 @@ hr {
 .analitics-block-text h2 { margin: 0; color: #eef2f4; font-size: 15px; transform: none; }
 .analitics-block-wide .pnl-chart-box { height: 270px; margin: 0 12px 12px; width: calc(100% - 24px); isolation: isolate; }
 .analitics-block-wide #analytics-pnl-chart { position: relative; z-index: 1; }
-.balance-preview-chart { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; opacity: .62; filter: blur(3px); }
+.balance-preview-chart { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; opacity: .88; filter: blur(.8px); }
 .analitics-block-wide:not(.is-pro-locked) .balance-preview-chart { display: none; }
 .balance-preview-grid path { fill: none; stroke: rgba(144, 164, 174, .15); stroke-width: 1; stroke-dasharray: 3 6; }
-.balance-preview-area { fill: url(#balance-preview-fill); }
-.balance-preview-line { fill: none; stroke: #5ce1a6; stroke-width: 4; stroke-linecap: round; filter: url(#balance-preview-glow); }
-.balance-preview-point { fill: #5ce1a6; stroke: rgba(92, 225, 166, .28); stroke-width: 8; }
+.balance-preview-candle line { stroke-width: 2; stroke-linecap: round; }
+.balance-preview-candle rect { stroke-width: 1; }
+.balance-preview-candle.is-up line, .balance-preview-candle.is-up rect { stroke: #5ce1a6; fill: #5ce1a6; }
+.balance-preview-candle.is-down line, .balance-preview-candle.is-down rect { stroke: #fb6978; fill: #fb6978; }
+.balance-preview-candle.is-down { opacity: .96; }
 .block-placeholder-content { margin: 14px 18px; padding: 15px; border: 1px dashed var(--border-strong); border-radius: 9px; background: rgba(6,11,15,.45); }
 .placeholder-hint, .placeholder-stub-text { color: #909ca5; font-size: 10px; }
 .analitics-block { padding-bottom: 16px; }

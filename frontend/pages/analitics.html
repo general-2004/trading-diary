@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="../css/index.css?v=about-page-20261215-1">
+    <link rel="stylesheet" href="../css/index.css?v=balance-candles-20261215-1">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-thin-rounded/css/uicons-thin-rounded.css">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-bold-rounded/css/uicons-bold-rounded.css">
@@ -89,23 +89,39 @@
 <div class="pnl-chart-box">
     <canvas id="analytics-pnl-chart"></canvas>
     <svg class="balance-preview-chart" viewBox="0 0 760 250" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <defs>
-            <linearGradient id="balance-preview-fill" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0" stop-color="#5ce1a6" stop-opacity=".2" />
-                <stop offset="1" stop-color="#5ce1a6" stop-opacity="0" />
-            </linearGradient>
-            <filter id="balance-preview-glow" x="-20%" y="-30%" width="140%" height="160%">
-                <feGaussianBlur stdDeviation="3" result="blur" />
-                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-            </filter>
-        </defs>
-        <g class="balance-preview-grid">
-            <path d="M0 35H760 M0 80H760 M0 125H760 M0 170H760 M0 215H760" />
-            <path d="M90 0V250 M220 0V250 M350 0V250 M480 0V250 M610 0V250" />
+        <g class="balance-preview-grid"><path d="M0 35H760 M0 80H760 M0 125H760 M0 170H760 M0 215H760" /><path d="M90 0V250 M220 0V250 M350 0V250 M480 0V250 M610 0V250" /></g>
+        <g class="balance-preview-candles">
+            <g class="balance-preview-candle is-up"><line x1="18" y1="207" x2="18" y2="183" /><rect x="14" y="190" width="8" height="8" rx="1" /></g>
+            <g class="balance-preview-candle is-down"><line x1="43" y1="201" x2="43" y2="187" /><rect x="39" y="190" width="8" height="5" rx="1" /></g>
+            <g class="balance-preview-candle is-up"><line x1="68" y1="199" x2="68" y2="176" /><rect x="64" y="181" width="8" height="14" rx="1" /></g>
+            <g class="balance-preview-candle is-down"><line x1="93" y1="190" x2="93" y2="174" /><rect x="89" y="181" width="8" height="4" rx="1" /></g>
+            <g class="balance-preview-candle is-up"><line x1="118" y1="189" x2="118" y2="168" /><rect x="114" y="172" width="8" height="13" rx="1" /></g>
+            <g class="balance-preview-candle is-down"><line x1="143" y1="181" x2="143" y2="166" /><rect x="139" y="172" width="8" height="6" rx="1" /></g>
+            <g class="balance-preview-candle is-up"><line x1="168" y1="183" x2="168" y2="158" /><rect x="164" y="162" width="8" height="16" rx="1" /></g>
+            <g class="balance-preview-candle is-down"><line x1="193" y1="171" x2="193" y2="155" /><rect x="189" y="162" width="8" height="4" rx="1" /></g>
+            <g class="balance-preview-candle is-up"><line x1="218" y1="170" x2="218" y2="146" /><rect x="214" y="151" width="8" height="15" rx="1" /></g>
+            <g class="balance-preview-candle is-down"><line x1="243" y1="161" x2="243" y2="145" /><rect x="239" y="151" width="8" height="6" rx="1" /></g>
+            <g class="balance-preview-candle is-up"><line x1="268" y1="160" x2="268" y2="135" /><rect x="264" y="139" width="8" height="18" rx="1" /></g>
+            <g class="balance-preview-candle is-down"><line x1="293" y1="151" x2="293" y2="132" /><rect x="289" y="139" width="8" height="6" rx="1" /></g>
+            <g class="balance-preview-candle is-up"><line x1="318" y1="148" x2="318" y2="125" /><rect x="314" y="130" width="8" height="15" rx="1" /></g>
+            <g class="balance-preview-candle is-down"><line x1="343" y1="140" x2="343" y2="123" /><rect x="339" y="130" width="8" height="5" rx="1" /></g>
+            <g class="balance-preview-candle is-up"><line x1="368" y1="138" x2="368" y2="112" /><rect x="364" y="117" width="8" height="18" rx="1" /></g>
+            <g class="balance-preview-candle is-down"><line x1="393" y1="128" x2="393" y2="109" /><rect x="389" y="117" width="8" height="6" rx="1" /></g>
+            <g class="balance-preview-candle is-up"><line x1="418" y1="126" x2="418" y2="100" /><rect x="414" y="104" width="8" height="19" rx="1" /></g>
+            <g class="balance-preview-candle is-down"><line x1="443" y1="115" x2="443" y2="98" /><rect x="439" y="104" width="8" height="6" rx="1" /></g>
+            <g class="balance-preview-candle is-up"><line x1="468" y1="113" x2="468" y2="87" /><rect x="464" y="92" width="8" height="18" rx="1" /></g>
+            <g class="balance-preview-candle is-down"><line x1="493" y1="104" x2="493" y2="84" /><rect x="489" y="92" width="8" height="7" rx="1" /></g>
+            <g class="balance-preview-candle is-up"><line x1="518" y1="101" x2="518" y2="76" /><rect x="514" y="80" width="8" height="19" rx="1" /></g>
+            <g class="balance-preview-candle is-down"><line x1="543" y1="92" x2="543" y2="73" /><rect x="539" y="80" width="8" height="6" rx="1" /></g>
+            <g class="balance-preview-candle is-up"><line x1="568" y1="89" x2="568" y2="63" /><rect x="564" y="68" width="8" height="18" rx="1" /></g>
+            <g class="balance-preview-candle is-down"><line x1="593" y1="79" x2="593" y2="61" /><rect x="589" y="68" width="8" height="6" rx="1" /></g>
+            <g class="balance-preview-candle is-up"><line x1="618" y1="77" x2="618" y2="50" /><rect x="614" y="55" width="8" height="19" rx="1" /></g>
+            <g class="balance-preview-candle is-down"><line x1="643" y1="68" x2="643" y2="47" /><rect x="639" y="55" width="8" height="7" rx="1" /></g>
+            <g class="balance-preview-candle is-up"><line x1="668" y1="65" x2="668" y2="39" /><rect x="664" y="43" width="8" height="19" rx="1" /></g>
+            <g class="balance-preview-candle is-down"><line x1="693" y1="55" x2="693" y2="36" /><rect x="689" y="43" width="8" height="6" rx="1" /></g>
+            <g class="balance-preview-candle is-up"><line x1="718" y1="53" x2="718" y2="26" /><rect x="714" y="31" width="8" height="18" rx="1" /></g>
+            <g class="balance-preview-candle is-down"><line x1="743" y1="44" x2="743" y2="23" /><rect x="739" y="31" width="8" height="7" rx="1" /></g>
         </g>
-        <path class="balance-preview-area" d="M0 190 C45 181 52 166 94 174 S145 154 188 163 S240 141 285 151 S337 128 377 136 S427 108 470 119 S524 91 562 102 S620 73 656 83 S716 48 760 57 V250 H0Z" />
-        <path class="balance-preview-line" d="M0 190 C45 181 52 166 94 174 S145 154 188 163 S240 141 285 151 S337 128 377 136 S427 108 470 119 S524 91 562 102 S620 73 656 83 S716 48 760 57" />
-        <circle class="balance-preview-point" cx="760" cy="57" r="5" />
     </svg>
     <div id="analytics-balance-empty" class="balance-chart-empty" hidden>No balance snapshots yet. Connect an exchange and sync to start tracking account equity.</div>
 </div>
