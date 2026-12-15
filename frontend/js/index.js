@@ -25,9 +25,9 @@
             footerNote: 'Your trading journal, organized around your process.', faqTitle: 'Frequently asked questions',
             faq: [
                 ['Is CSV import available on the Free plan?', 'Yes. You can import trades with a CSV file on any plan. Use the template in the Import Trades section to prepare your file.'],
-                ['What exchange data syncs on Free and Pro?', 'Free syncs open positions from Binance or Bybit. Pro adds closed trade sync, extended Bybit history, account balance snapshots, and advanced analytics.'],
+                ['What exchange data syncs on Free and Pro?', 'Free syncs open positions from Binance or Bybit. OKX API sync is a Pro option. Pro also adds closed trade sync, extended Bybit history, account balance snapshots, and advanced analytics.'],
                 ['Can TradeLog place trades or withdraw funds?', 'No. Create an exchange API key with read-only permissions only. Keep trading and withdrawals disabled.'],
-                ['How do I connect an exchange?', 'Open Import Trades, choose Connect via API, then enter your exchange API key and secret with read-only permissions.']
+                ['How do I connect an exchange?', 'Open Import Trades, choose Connect via API, select Binance, Bybit, or OKX, then enter your API key and secret with read-only permissions.']
             ]
         },
         ru: {
@@ -42,9 +42,9 @@
             footerNote: 'Торговый журнал, который помогает держать процесс под контролем.', faqTitle: 'Частые вопросы',
             faq: [
                 ['Импорт CSV доступен на бесплатном тарифе?', 'Да. CSV-файл со сделками можно импортировать на любом тарифе. Шаблон можно скачать в разделе импорта сделок.'],
-                ['Какие данные биржи синхронизируются на Free и Pro?', 'На Free синхронизируются открытые позиции Binance или Bybit. Pro добавляет синхронизацию закрытых сделок, расширенную историю Bybit, снимки баланса и продвинутую аналитику.'],
+                ['Какие данные биржи синхронизируются на Free и Pro?', 'На Free синхронизируются открытые позиции Binance или Bybit. Подключение OKX через API доступно в Pro. Также Pro добавляет закрытые сделки, расширенную историю Bybit, снимки баланса и продвинутую аналитику.'],
                 ['Может ли TradeLog совершать сделки или выводить средства?', 'Нет. Создавайте API-ключ только с правами чтения. Торговля и вывод средств должны быть отключены.'],
-                ['Как подключить биржу?', 'Откройте импорт сделок, выберите подключение через API и введите API-ключ и секрет с правами только на чтение.']
+                ['Как подключить биржу?', 'Откройте импорт сделок, выберите подключение через API, укажите Binance, Bybit или OKX и введите API-ключ и секрет с правами только на чтение.']
             ]
         }
     };
@@ -340,8 +340,6 @@
             faqGrid.append(item);
         });
         faq.append(faqTitle, faqGrid);
-        footer.append(faq);
-
         const brand = document.createElement('div');
         brand.className = 'site-footer-brand';
         brand.innerHTML = '<a class="brand-link" href="index.html" aria-label="TradeLog home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-name">Trade<span>Log</span></span></a>';
@@ -393,6 +391,7 @@
                 { label: locale() === 'ru' ? 'Добавить сделку' : 'Log a trade', href: 'log-new-trade.html' }
             ])
         );
+        footer.append(faq);
 
         const bottom = document.createElement('div');
         bottom.className = 'site-footer-bottom';
