@@ -4984,3 +4984,9 @@ a:hover,
     opacity: .58;
     filter: blur(4px);
 }
+.balance-preview-labels text {
+    fill: rgba(143,157,166,.62);
+    font-family: Inter, Arial, sans-serif;
+    font-size: 9px;
+    letter-spacing: .2px;
+}

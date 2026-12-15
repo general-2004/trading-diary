@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="../css/index.css?v=dark-gloss-balance-preview-20261215-1">
+    <link rel="stylesheet" href="../css/index.css?v=dark-gloss-balance-axes-20261215-1">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-thin-rounded/css/uicons-thin-rounded.css">
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-bold-rounded/css/uicons-bold-rounded.css">
@@ -88,7 +88,11 @@
 <div id="analytics-balance-badge" class="analytics-pnl-badge">—</div>
 <div class="pnl-chart-box">
     <canvas id="analytics-pnl-chart"></canvas>
-    <svg class="balance-preview-chart" viewBox="0 0 760 250" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <svg class="balance-preview-chart" viewBox="-35 0 795 250" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <g class="balance-preview-labels" aria-hidden="true">
+            <text x="-32" y="39">$100k</text><text x="-32" y="84">$75k</text><text x="-32" y="129">$50k</text><text x="-32" y="174">$25k</text><text x="-32" y="219">$0</text>
+            <text x="90" y="244" text-anchor="middle">Sep 21</text><text x="220" y="244" text-anchor="middle">Sep 25</text><text x="350" y="244" text-anchor="middle">Sep 29</text><text x="480" y="244" text-anchor="middle">Oct 03</text><text x="610" y="244" text-anchor="middle">Oct 07</text><text x="740" y="244" text-anchor="middle">Oct 11</text>
+        </g>
         <g class="balance-preview-grid"><path d="M0 35H760 M0 80H760 M0 125H760 M0 170H760 M0 215H760" /><path d="M90 0V250 M220 0V250 M350 0V250 M480 0V250 M610 0V250" /></g>
         <g class="balance-preview-candles">
             <g class="balance-preview-candle is-up"><line x1="18" y1="207" x2="18" y2="183" /><rect x="14" y="190" width="8" height="8" rx="1" /></g>
