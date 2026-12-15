@@ -3764,12 +3764,10 @@ function enablePnlCandleInteractions(chart) {
             drag = { mode: 'scale-y', pointerId: event.pointerId, startY: y, min: scale.min, max: scale.max };
             canvas.style.cursor = 'ns-resize';
         } else if (x >= area.left && x <= area.right) {
-            const xScale = chart.scales.x;
-            const count = chart.data.labels?.length || chart.data.datasets[0]?.data?.length || 1;
+            const yScale = chart.scales.y;
             drag = {
-                mode: 'pan-x', pointerId: event.pointerId, startX: x,
-                xMin: Number.isFinite(xScale.min) ? xScale.min : 0,
-                xMax: Number.isFinite(xScale.max) ? xScale.max : Math.max(0, count - 1)
+                mode: 'pan-y', pointerId: event.pointerId, startY: y,
+                yMin: yScale.min, yMax: yScale.max
             };
             canvas.style.cursor = 'grabbing';
         } else return;
@@ -3796,8 +3794,9 @@ function enablePnlCandleInteractions(chart) {
             chart.options.scales.y.min = center - nextSpan / 2;
             chart.options.scales.y.max = center + nextSpan / 2;
         } else {
-            const xShift = -(x - drag.startX) / area.width * (drag.xMax - drag.xMin);
-            setXViewport(drag.xMin + xShift, drag.xMax + xShift);
+            const yShift = (y - drag.startY) / area.height * (drag.yMax - drag.yMin);
+            chart.options.scales.y.min = drag.yMin + yShift;
+            chart.options.scales.y.max = drag.yMax + yShift;
         }
         chart.update('none');
     };
