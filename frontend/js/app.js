@@ -1124,7 +1124,73 @@ const SETTINGS_TRANSLATIONS = {
         'Calendar day-by-day view (Pro)': 'Просмотр календаря по дням (Pro)',
         'Choose a specific trading day and review its activity with the Pro plan.': 'Выбирайте конкретный торговый день и просматривайте сделки за него с Pro.',
         'Track your real account equity history across syncs, including changes in total exchange balance.': 'Отслеживайте реальную историю баланса биржи и изменения капитала между синхронизациями.',
-        'Select a day to view its trades': 'Выберите день, чтобы посмотреть сделки', 'Best win rate': 'Лучший винрейт', 'No pair data yet': 'Пока нет данных по парам'
+        'Select a day to view its trades': 'Выберите день, чтобы посмотреть сделки', 'Best win rate': 'Лучший винрейт', 'No pair data yet': 'Пока нет данных по парам',
+        'Loading': 'Загрузка', 'Analyzing your trades...': 'Анализируем ваши сделки…', '✦ EDGE AI': '✦ ИИ-АНАЛИТИКА',
+        'Free': 'Бесплатный', 'forever': 'навсегда', 'Manual journal and CSV import': 'Ручной журнал и импорт CSV',
+        'Sync open positions': 'Синхронизация открытых позиций', '90 days of trade history': 'История сделок за 90 дней',
+        'Continue with Free': 'Продолжить бесплатно', 'Pro · Monthly': 'Pro · на месяц', 'per month': 'в месяц',
+        'Everything in Free': 'Все возможности бесплатного тарифа', 'Sync closed trades': 'Синхронизация закрытых сделок',
+        'Full, unlimited trade history': 'Полная история сделок без ограничений', 'Balance history and advanced analytics': 'История баланса и расширенная аналитика',
+        'Choose monthly': 'Выбрать месячный', 'Save 25%': 'Экономия 25%', 'Pro · Yearly': 'Pro · на год',
+        'per year': 'в год', 'Choose yearly': 'Выбрать годовой',
+        'Demo plan switch only. Payment processing is not connected yet.': 'Смена тарифа пока работает только в демо-режиме. Приём платежей ещё не подключён.',
+        'Close': 'Закрыть', 'TradeLog home': 'На главную TradeLog', 'Chart view': 'Вид графика',
+        'Pro: account balance history': 'Pro: история баланса аккаунта', '✦ Best win rate': '✦ Лучший винрейт',
+        'Add strategy': 'Добавить стратегию', 'Choose a setup and optionally attach a TradingView screenshot.': 'Выберите стратегию и при желании добавьте скриншот из TradingView.',
+        'Strategy templates': 'Шаблоны стратегий', 'Breakout': 'Пробой', 'Retest': 'Ретест', 'Liquidity Sweep': 'Снятие ликвидности',
+        'Trend Reversal': 'Разворот тренда', 'Support & Resistance': 'Поддержка и сопротивление', 'Add TradingView image': 'Добавить изображение из TradingView',
+        'Optional · saved on this device': 'Необязательно · хранится на этом устройстве', 'Remove image': 'Удалить изображение',
+        'Save strategy': 'Сохранить стратегию', 'Pair': 'Пара', 'Type': 'Тип', 'Exit': 'Выход', 'Page 1 из 1': 'Страница 1 из 1',
+        'API connection': 'Подключение API', 'Your trades, automatically in sync. Your funds stay yours.': 'Сделки синхронизируются автоматически. Средства остаются у вас.',
+        'Exchange': 'Биржа', 'Binance': 'Binance', 'Bybit': 'Bybit', 'Connection name (optional)': 'Название подключения (необязательно)',
+        'My Binance account': 'Мой аккаунт Binance', 'Enter your API key': 'Введите API-ключ', 'Enter your API secret': 'Введите секретный ключ API',
+        'API Key': 'API-ключ', 'API Secret': 'Секретный ключ API', 'Read-only access only': 'Только доступ для чтения',
+        'Enable read permissions. Keep trading and withdrawals disabled.': 'Включите права на чтение. Не включайте торговлю и вывод средств.',
+        'How to create an API key >': 'Как создать API-ключ >',
+        'Open, "your exchange name" api → Create an API key → Create API(new key). Select read-only access and disable trading and withdrawals.': 'Откройте раздел API вашей биржи → создайте новый API-ключ. Выберите права только на чтение и отключите торговлю и вывод средств.',
+        'Credentials are sent to the TradeLog server for this sync and are not saved. Use read-only permissions; keep trading and withdrawals disabled.': 'Данные передаются на сервер TradeLog только для синхронизации и не сохраняются. Используйте права только на чтение, отключив торговлю и вывод средств.',
+        'Test connection →': 'Проверить подключение →', 'Selected': 'Выбрано', 'Pro': 'Pro', 'CSV files up to 10 MB': 'CSV-файлы размером до 10 МБ',
+        'Import complete': 'Импорт завершён', 'Your trades are ready in the journal.': 'Сделки добавлены в журнал.', 'Return to journal': 'Вернуться в журнал',
+        'Could not import this file': 'Не удалось импортировать файл', 'Check that it is a supported CSV file and try again.': 'Проверьте, что это поддерживаемый CSV-файл, и попробуйте ещё раз.',
+        'Try again': 'Попробовать ещё раз', 'Sign out': 'Выйти', 'English': 'Английский', 'Русский': 'Русский',
+        'Your trading journal, organized around your process.': 'Торговый журнал, который помогает держать процесс под контролем.',
+        'Frequently asked questions': 'Частые вопросы', 'A focused journal for reviewing your trades and improving your process.': 'Удобный журнал для анализа сделок и улучшения торгового процесса.',
+        'Product': 'Продукт', 'Account': 'Аккаунт', 'Get started': 'Начать', 'About TradeLog': 'О TradeLog', 'Settings': 'Настройки',
+        'Import CSV': 'Импорт CSV', 'Log a trade': 'Добавить сделку', 'Is CSV import available on the Free plan?': 'Импорт CSV доступен на бесплатном тарифе?',
+        'Yes. You can import trades with a CSV file on any plan. Use the template in the Import Trades section to prepare your file.': 'Да. CSV-файл со сделками можно импортировать на любом тарифе. Шаблон можно скачать в разделе импорта сделок.',
+        'What exchange data syncs on Free and Pro?': 'Какие данные биржи синхронизируются на Free и Pro?',
+        'Free syncs open positions from Binance or Bybit. OKX API sync is a Pro option. Pro also adds closed trade sync, extended Bybit history, account balance snapshots, and advanced analytics.': 'На Free синхронизируются открытые позиции Binance или Bybit. Подключение OKX через API доступно в Pro. Также Pro добавляет синхронизацию закрытых сделок, расширенную историю Bybit, снимки баланса и продвинутую аналитику.',
+        'Can TradeLog place trades or withdraw funds?': 'Может ли TradeLog совершать сделки или выводить средства?',
+        'No. Create an exchange API key with read-only permissions only. Keep trading and withdrawals disabled.': 'Нет. Создавайте API-ключ только с правами чтения. Торговля и вывод средств должны быть отключены.',
+        'How do I connect an exchange?': 'Как подключить биржу?',
+        'Open Import Trades, choose Connect via API, select Binance, Bybit, or OKX, then enter your API key and secret with read-only permissions.': 'Откройте импорт сделок, выберите подключение через API, укажите Binance, Bybit или OKX и введите API-ключ и секрет с правами только на чтение.',
+        'TradeLog · Dashboard': 'TradeLog · Главная', 'TradeLog · Trade History': 'TradeLog · История сделок',
+        'TradeLog · Analytics': 'TradeLog · Аналитика', 'TradeLog · Settings': 'TradeLog · Настройки', 'TradeLog · Import Trades': 'TradeLog · Импорт сделок',
+        'Importing Deals': 'Импорт сделок', 'Account menu': 'Меню аккаунта',
+        'Current plan': 'Текущий план', 'Choose monthly': 'Выбрать месяц', 'Choose yearly': 'Выбрать год',
+        'Pro · Monthly': 'Pro · месяц', 'Pro · Yearly': 'Pro · год', 'Keep using Free': 'Остаться на Free',
+        'Add alert': 'Добавить', 'Coin': 'Монета', 'Price': 'Цена', 'Direction': 'Направление', 'Step': 'Шаг',
+        'Above': 'Выше', 'Below': 'Ниже', 'Next:': 'Следующий уровень:', 'step': 'шаг', 'above': 'выше', 'below': 'ниже',
+        'Loading notifications…': 'Загружаем уведомления…', 'Notifications': 'Уведомления', 'Clear all': 'Очистить всё',
+        'Mark all read': 'Прочитать все', 'Price alerts': 'Ценовые оповещения', 'No notifications yet.': 'Пока нет уведомлений.',
+        'No price alerts added yet.': 'Ценовые оповещения ещё не добавлены.', 'Delete alert': 'Удалить оповещение', 'Remove alert': 'Удалить оповещение',
+        'Delete notification': 'Удалить уведомление', 'Delete notification?': 'Удалить уведомление?',
+        'Clear all notifications?': 'Очистить все уведомления?', 'All notifications will be permanently removed.': 'Все уведомления будут удалены.',
+        'This notification will be permanently removed.': 'Это уведомление будет удалено.', 'Delete': 'Удалить', 'Cancel': 'Отмена',
+        'Could not load notifications. Reopen the bell to retry.': 'Не удалось загрузить уведомления. Откройте колокольчик ещё раз.',
+        'Account sync failed. Check your connection and try again.': 'Не удалось синхронизировать с аккаунтом. Проверь интернет и попробуй снова.',
+        'Connection error. Please try again.': 'Ошибка подключения. Попробуйте ещё раз.',
+        'OKX API sync is available on Pro. Choose Binance or Bybit for open positions.': 'Синхронизация OKX доступна в Pro. Для открытых позиций выбери Binance или Bybit.',
+        'This price alert already exists.': 'Такой алерт уже добавлен.', 'Approx. price': 'Примерная цена',
+        'Could not check market prices:': 'Не удалось проверить цены:', 'No live price returned for:': 'Биржа не вернула цену для:',
+        'CSV import complete': 'CSV импортирован', 'API sync complete': 'Синхронизация завершена', 'Import could not be completed': 'Не удалось импортировать',
+        'The file could not be processed. Check its format and try again.': 'Не удалось обработать файл. Проверьте формат и попробуйте ещё раз.',
+        'Check the CSV format and try again.': 'Проверьте формат CSV и попробуйте ещё раз.',
+        'Enter a valid number, including a minus sign if needed.': 'Введите корректное число. Для убытка укажите знак минус.',
+        'Maximum must be greater than or equal to minimum. For losses, enter a range such as −10 to −1.': 'Максимум должен быть не меньше минимума. Для убытка укажите, например, от −10 до −1.',
+        'PayPal checkout will be available after merchant setup.': 'Оплата через PayPal появится после настройки аккаунта продавца.',
+        'Connecting to PayPal…': 'Подключаем PayPal…', 'Account balance snapshot saved.': 'Баланс аккаунта сохранён.',
+        'Demo account': 'Демо аккаунт'
     }
 };
 
@@ -1134,6 +1200,16 @@ function applySettingsLanguage(language) {
     const lang = language === 'ru' ? 'ru' : 'en';
     document.documentElement.lang = lang;
     const dictionary = SETTINGS_TRANSLATIONS[lang] || {};
+    if (document.__tradelogOriginalTitle === undefined) document.__tradelogOriginalTitle = document.title;
+    document.title = lang === 'ru'
+        ? (dictionary[document.__tradelogOriginalTitle] || document.__tradelogOriginalTitle)
+        : document.__tradelogOriginalTitle;
+    const englishDictionary = lang === 'en'
+        ? Object.entries(SETTINGS_TRANSLATIONS.ru).reduce((translations, [english, russian]) => {
+            if (!(russian in translations)) translations[russian] = english;
+            return translations;
+        }, {})
+        : null;
     const root = document.body;
     if (root) {
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
@@ -1147,7 +1223,7 @@ function applySettingsLanguage(language) {
             if (textNode.__tradelogOriginalText === undefined) textNode.__tradelogOriginalText = textNode.nodeValue;
             const original = textNode.__tradelogOriginalText;
             const trimmed = original.trim().replace(/\s+/g, ' ');
-            const translated = lang === 'ru' ? dictionary[trimmed] : null;
+            const translated = lang === 'ru' ? dictionary[trimmed] : englishDictionary?.[trimmed];
             let nextValue = original;
             if (translated) {
                 const leading = original.match(/^\s*/)?.[0] || '';
@@ -1163,21 +1239,22 @@ function applySettingsLanguage(language) {
                 const cacheKey = `tradelogOriginal${attr.replace(/-([a-z])/g, (_, c) => c.toUpperCase())}`;
                 if (el.dataset[cacheKey] === undefined) el.dataset[cacheKey] = value;
                 const original = el.dataset[cacheKey];
-                el.setAttribute(attr, lang === 'ru' ? (dictionary[original] || original) : original);
+                const nextValue = lang === 'ru' ? (dictionary[original] || original) : (englishDictionary?.[original] || original);
+                if (value !== nextValue) el.setAttribute(attr, nextValue);
             });
         });
         root.querySelectorAll('option').forEach(option => {
             if (option.closest('#edit-time')) return;
             if (option.dataset.tradelogOriginalText === undefined) option.dataset.tradelogOriginalText = option.textContent;
             const original = option.dataset.tradelogOriginalText;
-            const translated = lang === 'ru' ? dictionary[original.trim()] : null;
+            const translated = lang === 'ru' ? dictionary[original.trim()] : englishDictionary?.[original.trim()];
             const nextValue = translated || original;
             if (option.textContent !== nextValue) option.textContent = nextValue;
         });
         if (!settingsLanguageObserver) {
             let updatePending = false;
             settingsLanguageObserver = new MutationObserver(records => {
-                if (!records.some(record => record.addedNodes.length)) return;
+                if (!records.some(record => record.addedNodes.length || record.type === 'attributes')) return;
                 if (updatePending) return;
                 updatePending = true;
                 requestAnimationFrame(() => {
@@ -1185,7 +1262,12 @@ function applySettingsLanguage(language) {
                     applySettingsLanguage(getUserPrefs().language);
                 });
             });
-            settingsLanguageObserver.observe(root, { childList: true, subtree: true });
+            settingsLanguageObserver.observe(root, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                attributeFilter: ['placeholder', 'aria-label', 'title']
+            });
         }
     }
     if (location.pathname.toLowerCase().endsWith('/settings.html')) {

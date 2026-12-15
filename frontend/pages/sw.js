@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'tradelog-page-shell-v2';
+const SHELL_CACHE = 'tradelog-page-shell-v3';
 const PAGE_PATHS = [
     '/pages/index.html',
     '/pages/trade-history.html',
