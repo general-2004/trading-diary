@@ -3701,11 +3701,12 @@ function enablePnlCandleInteractions(chart) {
     }
     let drag = null;
     const wheel = event => {
+        if (chart.config.type !== 'bar') return;
         const rect = canvas.getBoundingClientRect();
         const xPixel = event.clientX - rect.left;
         const yPixel = event.clientY - rect.top;
         const area = chart.chartArea;
-        if (!area || yPixel < area.top || yPixel > area.bottom || chart.config.type !== 'bar') return;
+        if (!area || yPixel < area.top || yPixel > area.bottom) return;
         event.preventDefault();
         const factor = event.deltaY < 0 ? .85 : 1.18;
         if (xPixel <= area.left + 2) {
@@ -3718,7 +3719,7 @@ function enablePnlCandleInteractions(chart) {
             chart.options.scales.y.max = max;
         } else {
             const scale = chart.scales.x;
-            const count = chart.data.labels.length;
+            const count = chart.data.labels?.length || chart.data.datasets[0]?.data?.length || 1;
             const minNow = Number.isFinite(scale.min) ? scale.min : 0;
             const maxNow = Number.isFinite(scale.max) ? scale.max : Math.max(0, count - 1);
             const anchor = scale.getValueForPixel(xPixel);
@@ -3731,7 +3732,6 @@ function enablePnlCandleInteractions(chart) {
         chart.update('none');
     };
     const reset = () => {
-        if (chart.config.type !== 'bar') return;
         drag = null;
         delete chart.options.scales.y.min;
         delete chart.options.scales.y.max;
@@ -3744,7 +3744,7 @@ function enablePnlCandleInteractions(chart) {
         const x = event.clientX - rect.left;
         const y = event.clientY - rect.top;
         const area = chart.chartArea;
-        if (chart.config.type !== 'bar' || !area || y < area.top || y > area.bottom) return;
+        if (!area || y < area.top || y > area.bottom) return;
         event.preventDefault();
         if (x <= area.left + 2) {
             const scale = chart.scales.y;
@@ -3752,13 +3752,11 @@ function enablePnlCandleInteractions(chart) {
             canvas.style.cursor = 'ns-resize';
         } else if (x >= area.left && x <= area.right) {
             const xScale = chart.scales.x;
-            const count = chart.data.labels.length;
-            const yScale = chart.scales.y;
+            const count = chart.data.labels?.length || chart.data.datasets[0]?.data?.length || 1;
             drag = {
-                mode: 'pan', pointerId: event.pointerId, startX: x, startY: y,
+                mode: 'pan-x', pointerId: event.pointerId, startX: x,
                 xMin: Number.isFinite(xScale.min) ? xScale.min : 0,
-                xMax: Number.isFinite(xScale.max) ? xScale.max : Math.max(0, count - 1),
-                yMin: yScale.min, yMax: yScale.max
+                xMax: Number.isFinite(xScale.max) ? xScale.max : Math.max(0, count - 1)
             };
             canvas.style.cursor = 'grabbing';
         } else return;
@@ -3770,7 +3768,7 @@ function enablePnlCandleInteractions(chart) {
         const y = event.clientY - rect.top;
         const area = chart.chartArea;
         if (!drag) {
-            canvas.style.cursor = area && x <= area.left + 2 && y >= area.top && y <= area.bottom
+            canvas.style.cursor = chart.config.type === 'bar' && area && x <= area.left + 2 && y >= area.top && y <= area.bottom
                 ? 'ns-resize'
                 : area && x >= area.left && x <= area.right && y >= area.top && y <= area.bottom ? 'grab' : 'crosshair';
             return;
@@ -3785,14 +3783,9 @@ function enablePnlCandleInteractions(chart) {
             chart.options.scales.y.min = center - nextSpan / 2;
             chart.options.scales.y.max = center + nextSpan / 2;
         } else {
-            const xScale = chart.scales.x;
-            const yScale = chart.scales.y;
             const xShift = -(x - drag.startX) / area.width * (drag.xMax - drag.xMin);
-            const yShift = (y - drag.startY) / area.height * (drag.yMax - drag.yMin);
             chart.options.scales.x.min = drag.xMin + xShift;
             chart.options.scales.x.max = drag.xMax + xShift;
-            chart.options.scales.y.min = drag.yMin + yShift;
-            chart.options.scales.y.max = drag.yMax + yShift;
         }
         chart.update('none');
     };
@@ -3811,6 +3804,7 @@ function enablePnlCandleInteractions(chart) {
     canvas.addEventListener('pointerup', pointerEnd);
     canvas.addEventListener('pointercancel', pointerEnd);
     canvas.__pnlCandleHandlers = { wheel, reset, pointerDown, pointerMove, pointerEnd };
+    canvas.style.touchAction = 'none';
     canvas.style.cursor = 'crosshair';
 }
 
@@ -3985,6 +3979,7 @@ function renderDashboardPnlChart(trades) {
         enablePnlCandleInteractions(dashboardRangeChart);
     } else {
         dashboardRangeChart = new Chart(canvas.getContext('2d'), { type:'line', data:{ labels: intraday ? undefined : labels, datasets:[{label:'Cumulative PnL',data:intraday ? series : values,borderColor:color,segment:{borderColor:cumulativeTrendSegmentColor},borderWidth:2.5,tension:.42,fill:false,pointRadius:intraday ? (series.length === 1 ? 4 : 2) : 0,pointHoverRadius:5,pointBackgroundColor:intraday ? series.map(point => point.pnl >= 0 ? '#5CE1A6' : '#f87171') : '#0b111e',pointBorderColor:intraday ? series.map(point => point.pnl >= 0 ? '#5CE1A6' : '#f87171') : color,pointBorderWidth:intraday ? 2 : 0}] }, options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{left:10,right:6}},plugins:{legend:{display:false},tooltip:intraday ? {callbacks:{title:items => { const point = items[0]?.raw; return point ? formatBalanceAxisDateTime(point.x, timezone) : ''; }}} : {}},scales:{x:getTradePnlChartXAxis(timezone,labels),y:{grid:{color:'rgba(255,255,255,.06)'},ticks:{color:'#9ca3af'}}}} });
+        enablePnlCandleInteractions(dashboardRangeChart);
     }
 }
 
