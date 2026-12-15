@@ -151,9 +151,15 @@
                                 <span id="total-pnl-badge" class="pnl-badge">+$0.00</span>
                             </div>
                         </div>
-                        <div class="chart-tabs" role="group" aria-label="Chart view">
-                            <button type="button" class="is-active" data-chart-mode="pnl" aria-pressed="true">PnL</button>
-                            <button type="button" data-chart-mode="balance" aria-pressed="false" title="Pro: account balance history">Balance <i class="fi fi-rr-lock balance-pro-lock" aria-hidden="true" hidden></i></button>
+                        <div class="chart-control-stack">
+                            <div class="chart-tabs" role="group" aria-label="Chart view">
+                                <button type="button" class="is-active" data-chart-mode="pnl" aria-pressed="true">PnL</button>
+                                <button type="button" data-chart-mode="balance" aria-pressed="false" title="Pro: account balance history">Balance <i class="fi fi-rr-lock balance-pro-lock" aria-hidden="true" hidden></i></button>
+                            </div>
+                            <div class="chart-tabs chart-style-tabs" role="group" aria-label="PnL chart style">
+                                <button type="button" class="is-active" data-pnl-chart-style="line" aria-pressed="true">Line</button>
+                                <button type="button" data-pnl-chart-style="candles" aria-pressed="false">Candles</button>
+                            </div>
                         </div>
                     </div>
 
@@ -286,6 +292,6 @@
         </section>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="../js/index.js?v=language-global-20261215-1"></script>
+    <script src="../js/index.js?v=pnl-chart-style-20261215-1"></script>
 </body>
 </html>

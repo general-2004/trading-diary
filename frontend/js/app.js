@@ -1167,6 +1167,7 @@ const SETTINGS_TRANSLATIONS = {
         'TradeLog · Dashboard': 'TradeLog · Главная', 'TradeLog · Trade History': 'TradeLog · История сделок',
         'TradeLog · Analytics': 'TradeLog · Аналитика', 'TradeLog · Settings': 'TradeLog · Настройки', 'TradeLog · Import Trades': 'TradeLog · Импорт сделок',
         'Importing Deals': 'Импорт сделок', 'Account menu': 'Меню аккаунта',
+        'Line': 'Линия', 'Candles': 'Свечи',
         'Current plan': 'Текущий план', 'Choose monthly': 'Выбрать месяц', 'Choose yearly': 'Выбрать год',
         'Pro · Monthly': 'Pro · месяц', 'Pro · Yearly': 'Pro · год', 'Keep using Free': 'Остаться на Free',
         'Add alert': 'Добавить', 'Coin': 'Монета', 'Price': 'Цена', 'Direction': 'Направление', 'Step': 'Шаг',
@@ -3633,6 +3634,73 @@ function setChangeLabel(id, value) {
 }
 
 let dashboardRangeChart = null;
+let dashboardPnlTrades = [];
+const PNL_CHART_STYLE_KEY = 'tradelog_pnl_chart_style_v1';
+let pnlChartStyle = (() => {
+    try { return localStorage.getItem(PNL_CHART_STYLE_KEY) === 'candles' ? 'candles' : 'line'; }
+    catch { return 'line'; }
+})();
+
+const cumulativePnlCandlestickPlugin = {
+    id: 'cumulativePnlCandlesticks',
+    afterDatasetsDraw(chart) {
+        if (chart.canvas?.id !== 'pnlChart' || chart.config.type !== 'bar') return;
+        const candles = chart.config.data.datasets[0]?.tradePnlCandles || [];
+        const meta = chart.getDatasetMeta(0);
+        const y = chart.scales.y;
+        if (!y) return;
+        const ctx = chart.ctx;
+        ctx.save();
+        candles.forEach((candle, index) => {
+            const element = meta.data[index];
+            if (!element) return;
+            const x = element.x;
+            const width = Math.max(4, Math.min(13, (element.width || 16) * .68));
+            const rising = candle.close >= candle.open;
+            const color = rising ? '#5CE1A6' : '#f87171';
+            const openY = y.getPixelForValue(candle.open);
+            const closeY = y.getPixelForValue(candle.close);
+            const highY = y.getPixelForValue(candle.high);
+            const lowY = y.getPixelForValue(candle.low);
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(x, highY);
+            ctx.lineTo(x, lowY);
+            ctx.stroke();
+            const bodyTop = Math.min(openY, closeY);
+            const bodyHeight = Math.max(2, Math.abs(closeY - openY));
+            ctx.fillRect(x - width / 2, bodyTop, width, bodyHeight);
+        });
+        ctx.restore();
+    }
+};
+
+function buildDailyCumulativePnlCandles(trades, rate, timezone) {
+    let cumulative = 0;
+    const groups = new Map();
+    for (const trade of trades) {
+        const date = parseTradeFilterDate(trade);
+        if (!date) continue;
+        const shifted = new Date(date.getTime() + parseTimezoneOffsetHours(timezone) * 3600000);
+        const key = shifted.toISOString().slice(0, 10);
+        const pnl = Number(trade.pnl) || 0;
+        const open = Number((cumulative * rate).toFixed(4));
+        cumulative += pnl;
+        const close = Number((cumulative * rate).toFixed(4));
+        let candle = groups.get(key);
+        if (!candle) {
+            candle = { key, date, label: formatBalanceAxisDate(date.getTime(), timezone, true), open, high: Math.max(open, close), low: Math.min(open, close), close };
+            groups.set(key, candle);
+        } else {
+            candle.high = Math.max(candle.high, close);
+            candle.low = Math.min(candle.low, close);
+            candle.close = close;
+        }
+    }
+    return [...groups.values()];
+}
 
 function getPreviousComparisonTrades(allTrades, rangeKey) {
     let previousTrades = [];
@@ -3723,6 +3791,7 @@ function buildCumulativePnlSeries(trades, rate) {
 function renderDashboardPnlChart(trades) {
     const canvas = document.getElementById('pnlChart');
     if (!canvas || typeof Chart === 'undefined') return;
+    dashboardPnlTrades = Array.isArray(trades) ? [...trades] : [];
     const sorted = [...trades].sort((a,b) => new Date(a.date || a.close_time || 0) - new Date(b.date || b.close_time || 0));
     const { currency, timezone } = getUserPrefs();
     const rate = CURRENCY_RATES[currency]?.rate ?? 1;
@@ -3736,7 +3805,33 @@ function renderDashboardPnlChart(trades) {
     if (badge) { badge.textContent = formatSignedMoney(acc, currency); badge.style.color = color; badge.classList.toggle('negative', acc < 0); }
     if (dashboardRangeChart) dashboardRangeChart.destroy();
     const old = Chart.getChart(canvas); if (old) old.destroy();
-    dashboardRangeChart = new Chart(canvas.getContext('2d'), { type:'line', data:{ labels: intraday ? undefined : labels, datasets:[{label:'Cumulative PnL',data:intraday ? series : values,borderColor:color,segment:{borderColor:cumulativeTrendSegmentColor},borderWidth:2.5,tension:.35,fill:false,pointRadius:intraday ? (series.length === 1 ? 4 : 2) : 0,pointHoverRadius:5,pointBackgroundColor:intraday ? series.map(point => point.pnl >= 0 ? '#5CE1A6' : '#f87171') : '#0b111e',pointBorderColor:intraday ? series.map(point => point.pnl >= 0 ? '#5CE1A6' : '#f87171') : color,pointBorderWidth:intraday ? 2 : 0}] }, options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{left:10,right:6}},plugins:{legend:{display:false},tooltip:intraday ? {callbacks:{title:items => { const point = items[0]?.raw; return point ? formatBalanceAxisDateTime(point.x, timezone) : ''; }}} : {}},scales:{x:getTradePnlChartXAxis(timezone,labels),y:{grid:{color:'rgba(255,255,255,.06)'},ticks:{color:'#9ca3af'}}}} });
+    if (pnlChartStyle === 'candles') {
+        const candles = buildDailyCumulativePnlCandles(sorted, rate, timezone);
+        const candleLabels = candles.map(candle => candle.label);
+        dashboardRangeChart = new Chart(canvas.getContext('2d'), {
+            type: 'bar',
+            data: { labels: candleLabels, datasets: [{ data: candles.map(candle => [candle.low, candle.high]), tradePnlCandles: candles, backgroundColor: 'rgba(0,0,0,0)', borderWidth: 0, barPercentage: .72, categoryPercentage: .78 }] },
+            options: {
+                responsive: true, maintainAspectRatio: false, animation: false,
+                layout: { padding: { left: 10, right: 6 } },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: context => {
+                        const candle = candles[context.dataIndex];
+                        if (!candle) return '';
+                        return `O ${formatMoneyByCurrency(candle.open, currency)}  H ${formatMoneyByCurrency(candle.high, currency)}  L ${formatMoneyByCurrency(candle.low, currency)}  C ${formatMoneyByCurrency(candle.close, currency)}`;
+                    } } }
+                },
+                scales: {
+                    x: { offset: true, grid: { display: false }, ticks: { color: '#9ca3af', autoSkip: true, maxTicksLimit: 7, maxRotation: 0, minRotation: 0, padding: 12 } },
+                    y: { grid: { color: 'rgba(255,255,255,.06)' }, ticks: { color: '#9ca3af' } }
+                }
+            },
+            plugins: [cumulativePnlCandlestickPlugin]
+        });
+    } else {
+        dashboardRangeChart = new Chart(canvas.getContext('2d'), { type:'line', data:{ labels: intraday ? undefined : labels, datasets:[{label:'Cumulative PnL',data:intraday ? series : values,borderColor:color,segment:{borderColor:cumulativeTrendSegmentColor},borderWidth:2.5,tension:.42,fill:false,pointRadius:intraday ? (series.length === 1 ? 4 : 2) : 0,pointHoverRadius:5,pointBackgroundColor:intraday ? series.map(point => point.pnl >= 0 ? '#5CE1A6' : '#f87171') : '#0b111e',pointBorderColor:intraday ? series.map(point => point.pnl >= 0 ? '#5CE1A6' : '#f87171') : color,pointBorderWidth:intraday ? 2 : 0}] }, options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{left:10,right:6}},plugins:{legend:{display:false},tooltip:intraday ? {callbacks:{title:items => { const point = items[0]?.raw; return point ? formatBalanceAxisDateTime(point.x, timezone) : ''; }}} : {}},scales:{x:getTradePnlChartXAxis(timezone,labels),y:{grid:{color:'rgba(255,255,255,.06)'},ticks:{color:'#9ca3af'}}}} });
+    }
 }
 
 async function applyAnalyticsRange(rangeKey) {
@@ -4774,7 +4869,6 @@ document.addEventListener('click', (event) => {
 
 (() => {
     const STORAGE_KEY = 'tradelog_api_exchange_trades_v1';
-    let finalChart = null;
 
     function getTrades() {
         try {
@@ -4895,65 +4989,7 @@ document.addEventListener('click', (event) => {
             renderStrategyPerformance(buildStrategyStatsFromTrades(taggedTrades));
         }
 
-        // График Cumulative PnL
-        const canvas = document.getElementById('pnlChart');
-        if (canvas && typeof Chart !== 'undefined') {
-            const sorted = [...list].sort((a, b) => new Date(a.date) - new Date(b.date));
-            const { currency } = getUserPrefs();
-            const rate = CURRENCY_RATES[currency]?.rate ?? 1;
-            let acc = 0;
-            const labels = sorted.map((t) => formatChartDate(t.date, activeDateRange === 'all' || activeDateRange.startsWith('day:')));
-            const values = sorted.map((t) => {
-                acc += Number(t.pnl) || 0;
-                return Number((acc * rate).toFixed(4));
-            });
-
-            const badge = document.getElementById('total-pnl-badge');
-            if (badge) {
-                badge.textContent = fmtSigned(acc);
-                badge.style.color = acc >= 0 ? '#5CE1A6' : '#f87171';
-                badge.classList.toggle('negative', acc < 0);
-            }
-
-            if (finalChart) {
-                finalChart.destroy();
-                finalChart = null;
-            }
-            const existingOnCanvas = Chart.getChart(canvas);
-            if (existingOnCanvas) {
-                existingOnCanvas.destroy();
-            }
-
-            const ctx = canvas.getContext('2d');
-            finalChart = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels,
-                    datasets: [{
-                        label: 'Cumulative PnL',
-                        data: values,
-                        borderColor: acc >= 0 ? '#5CE1A6' : '#f87171',
-                        segment: { borderColor: cumulativeTrendSegmentColor },
-                        borderWidth: 2.5,
-                        tension: 0.35,
-                        fill: false,
-                        pointRadius: 0,
-                        pointHoverRadius: 4,
-                        pointBackgroundColor: acc >= 0 ? '#5CE1A6' : '#f87171'
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    animation: false,
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        x: { offset: true, grid: { display: false }, ticks: { color: '#9ca3af', autoSkip: true, maxTicksLimit: 6, maxRotation: 0, minRotation: 0, padding: 12 } },
-                        y: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#9ca3af' } }
-                    }
-                }
-            });
-        }
+        renderDashboardPnlChart(list);
     }
 
     window.replaceWithApiTrades = (rawTrades) => {
@@ -5234,6 +5270,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const chartViews = chart.querySelectorAll('.pnl-chart-box');
     const chartTitle = chart.querySelector('.chart-header-data h2');
+    const styleTabs = chart.querySelector('.chart-style-tabs');
+    const styleButtons = chart.querySelectorAll('[data-pnl-chart-style]');
+    const updateStyleTabs = (showBalance) => {
+        if (styleTabs) styleTabs.hidden = showBalance;
+        styleButtons.forEach(button => {
+            const active = button.dataset.pnlChartStyle === pnlChartStyle;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-pressed', String(active));
+        });
+    };
+    updateStyleTabs(false);
+
+    styleButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            pnlChartStyle = button.dataset.pnlChartStyle === 'candles' ? 'candles' : 'line';
+            try { localStorage.setItem(PNL_CHART_STYLE_KEY, pnlChartStyle); } catch {}
+            updateStyleTabs(false);
+            renderDashboardPnlChart(dashboardPnlTrades);
+        });
+    });
 
     modeButtons.forEach((button) => {
         button.addEventListener('click', () => {
@@ -5246,6 +5302,7 @@ document.addEventListener('DOMContentLoaded', () => {
             chartViews.forEach((view, index) => {
                 view.hidden = showBalance ? index === 0 : index !== 0;
             });
+            updateStyleTabs(showBalance);
             if (chartTitle) chartTitle.textContent = showBalance ? 'Account Balance' : 'Cumulative PnL';
             if (showBalance) loadBalanceChart();
             else loadPnlChart();

@@ -2806,6 +2806,12 @@ hr {
     margin-bottom: 11px;
 }
 
+.chart-control-stack { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 5px; }
+.chart-style-tabs { padding: 2px; opacity: .88; }
+.chart-style-tabs[hidden] { display: none; }
+.chart-style-tabs button { min-width: 58px; padding: 4px 8px; font-size: 9px; }
+.chart-style-tabs button.is-active { background: #18251f; color: #5ce1a6; }
+
 .chart-subtitle,
 .strategy-eyebrow,
 .trades-text > p {
@@ -4814,7 +4820,8 @@ a:hover,
     .chart-header { min-width: 0; flex-wrap: wrap; gap: 10px; }
     .chart-header-data { min-width: 0; flex-wrap: wrap; gap: 6px; }
     .chart-header-data h2, .strategy-title { font-size: 16px; }
-    .chart-tabs { max-width: 100%; }
+    .chart-tabs, .chart-control-stack { max-width: 100%; }
+    .chart-control-stack { align-items: flex-end; }
     .chart-tabs button, .chart-tabs button.is-active, .chart-tabs button:not(.is-active) { min-width: 0; padding: 6px 8px !important; font-size: 11px; }
     .pnl-chart-box { width: 100%; height: 220px; min-width: 0; }
     .strategy-card { min-height: 300px; padding: 16px 13px; }
