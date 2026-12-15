@@ -4935,3 +4935,44 @@ a:hover,
     .site-footer-brand > p { max-width: 320px; }
     .site-footer-bottom { flex-direction: column; gap: 4px; padding-top: 12px; }
 }
+
+/* Dark, restrained gloss for the main dashboard and settings cards. */
+.data-block,
+.stat-block,
+.chart,
+.strategy,
+.strategy-card,
+.recent-trades,
+.trading-filtration,
+.trade-stats-container,
+.best-performance,
+.analitics-block-wide,
+.analitics-block,
+.profile,
+.preferences,
+.integrations,
+.import-sidebar-card,
+.auto-sync-trades {
+    border-color: #26313a !important;
+    background-color: #0e1317 !important;
+    background-image: linear-gradient(148deg, rgba(255,255,255,.035) 0%, rgba(255,255,255,.012) 24%, transparent 58%),
+        linear-gradient(160deg, #12191e 0%, #0e1317 72%, #0c1115 100%) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.045), 0 7px 20px rgba(0,0,0,.12) !important;
+}
+
+.data-block:hover,
+.stat-block:hover,
+.chart:hover,
+.strategy-card:hover,
+.recent-trades:hover,
+.best-performance:hover,
+.analitics-block-wide:hover,
+.analitics-block:hover,
+.profile:hover,
+.preferences:hover,
+.integrations:hover,
+.import-sidebar-card:hover,
+.auto-sync-trades:hover {
+    border-color: #303d47 !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.055), 0 8px 22px rgba(0,0,0,.15) !important;
+}
