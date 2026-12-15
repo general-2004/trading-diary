@@ -928,6 +928,6 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 @app.get("/", include_in_schema=False)
 def frontend_home():
-    return RedirectResponse(url="/pages/index.html")
+    return RedirectResponse(url="/about.html")
 
 app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")

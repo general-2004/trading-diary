@@ -4,7 +4,7 @@
         : '';
     const apiBase = String(window.TRADING_DIARY_API_URL || localApiFallback).replace(/\/$/, '');
     const nativeFetch = window.fetch.bind(window);
-    const appScript = new URL('./app.js?v=footer-faq-20261215-1', document.currentScript.src).href;
+    const appScript = new URL('./app.js?v=about-page-20261215-1', document.currentScript.src).href;
     const AUTH_USER_HINT_KEY = 'tradelog_auth_user_hint_v1';
     if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
         navigator.serviceWorker.register(new URL('sw.js', window.location.href).href).catch(() => {});
@@ -20,7 +20,7 @@
             switchLogin: 'Already have an account? Sign in', switchRegister: 'New to TradeLog? Create an account',
             logout: 'Sign out', accountMenu: 'Account menu', network: 'Could not reach the server. Try again.', invalid: 'Email or password is incorrect.',
             generic: 'Something went wrong. Please try again.', footerTagline: 'A focused journal for reviewing your trades and improving your process.',
-            product: 'Product', account: 'Account', getStarted: 'Get started', dashboard: 'Dashboard',
+            product: 'Product', account: 'Account', getStarted: 'Get started', about: 'About TradeLog', dashboard: 'Dashboard',
             tradeHistory: 'Trade History', analytics: 'Analytics', settings: 'Settings', importCsv: 'Import CSV', plans: 'Plans',
             footerNote: 'Your trading journal, organized around your process.', faqTitle: 'Frequently asked questions',
             faq: [
@@ -37,7 +37,7 @@
             switchLogin: 'Уже есть аккаунт? Войти', switchRegister: 'Впервые в TradeLog? Создать аккаунт',
             logout: 'Выйти', accountMenu: 'Меню аккаунта', network: 'Не удалось связаться с сервером. Попробуйте ещё раз.', invalid: 'Неверная почта или пароль.',
             generic: 'Что-то пошло не так. Попробуйте ещё раз.', footerTagline: 'Удобный журнал для анализа сделок и улучшения торгового процесса.',
-            product: 'Продукт', account: 'Аккаунт', getStarted: 'Начать', dashboard: 'Панель',
+            product: 'Продукт', account: 'Аккаунт', getStarted: 'Начать', about: 'О TradeLog', dashboard: 'Панель',
             tradeHistory: 'История сделок', analytics: 'Аналитика', settings: 'Настройки', importCsv: 'Импорт CSV', plans: 'Тарифы',
             footerNote: 'Торговый журнал, который помогает держать процесс под контролем.', faqTitle: 'Частые вопросы',
             faq: [
@@ -379,6 +379,7 @@
         footer.append(
             brand,
             makeColumn(copy.product, [
+                { label: copy.about, href: '../about.html' },
                 { label: copy.dashboard, href: 'index.html' },
                 { label: copy.tradeHistory, href: 'trade-history.html' },
                 { label: copy.analytics, href: 'analitics.html' }
