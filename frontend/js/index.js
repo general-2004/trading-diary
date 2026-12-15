@@ -4,7 +4,7 @@
         : '';
     const apiBase = String(window.TRADING_DIARY_API_URL || localApiFallback).replace(/\/$/, '');
     const nativeFetch = window.fetch.bind(window);
-    const appScript = new URL('./app.js?v=footer-20261214-1', document.currentScript.src).href;
+    const appScript = new URL('./app.js?v=footer-faq-20261215-1', document.currentScript.src).href;
     const AUTH_USER_HINT_KEY = 'tradelog_auth_user_hint_v1';
     if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
         navigator.serviceWorker.register(new URL('sw.js', window.location.href).href).catch(() => {});
@@ -22,7 +22,13 @@
             generic: 'Something went wrong. Please try again.', footerTagline: 'A focused journal for reviewing your trades and improving your process.',
             product: 'Product', account: 'Account', getStarted: 'Get started', dashboard: 'Dashboard',
             tradeHistory: 'Trade History', analytics: 'Analytics', settings: 'Settings', importCsv: 'Import CSV', plans: 'Plans',
-            footerNote: 'Your trading journal, organized around your process.'
+            footerNote: 'Your trading journal, organized around your process.', faqTitle: 'Frequently asked questions',
+            faq: [
+                ['Is CSV import available on the Free plan?', 'Yes. You can import trades with a CSV file on any plan. Use the template in the Import Trades section to prepare your file.'],
+                ['What exchange data syncs on Free and Pro?', 'Free syncs open positions from Binance or Bybit. Pro adds closed trade sync, extended Bybit history, account balance snapshots, and advanced analytics.'],
+                ['Can TradeLog place trades or withdraw funds?', 'No. Create an exchange API key with read-only permissions only. Keep trading and withdrawals disabled.'],
+                ['How do I connect an exchange?', 'Open Import Trades, choose Connect via API, then enter your exchange API key and secret with read-only permissions.']
+            ]
         },
         ru: {
             title: 'Добро пожаловать в TradeLog', subtitle: 'Создайте аккаунт, чтобы журнал сделок был доступен только вам.',
@@ -33,7 +39,13 @@
             generic: 'Что-то пошло не так. Попробуйте ещё раз.', footerTagline: 'Удобный журнал для анализа сделок и улучшения торгового процесса.',
             product: 'Продукт', account: 'Аккаунт', getStarted: 'Начать', dashboard: 'Панель',
             tradeHistory: 'История сделок', analytics: 'Аналитика', settings: 'Настройки', importCsv: 'Импорт CSV', plans: 'Тарифы',
-            footerNote: 'Торговый журнал, который помогает держать процесс под контролем.'
+            footerNote: 'Торговый журнал, который помогает держать процесс под контролем.', faqTitle: 'Частые вопросы',
+            faq: [
+                ['Импорт CSV доступен на бесплатном тарифе?', 'Да. CSV-файл со сделками можно импортировать на любом тарифе. Шаблон можно скачать в разделе импорта сделок.'],
+                ['Какие данные биржи синхронизируются на Free и Pro?', 'На Free синхронизируются открытые позиции Binance или Bybit. Pro добавляет синхронизацию закрытых сделок, расширенную историю Bybit, снимки баланса и продвинутую аналитику.'],
+                ['Может ли TradeLog совершать сделки или выводить средства?', 'Нет. Создавайте API-ключ только с правами чтения. Торговля и вывод средств должны быть отключены.'],
+                ['Как подключить биржу?', 'Откройте импорт сделок, выберите подключение через API и введите API-ключ и секрет с правами только на чтение.']
+            ]
         }
     };
 
@@ -310,6 +322,25 @@
         const footer = document.createElement('footer');
         footer.className = 'site-footer';
         footer.setAttribute('aria-label', text[locale()].product);
+
+        const faq = document.createElement('section');
+        faq.className = 'site-footer-faq';
+        const faqTitle = document.createElement('h2');
+        faqTitle.textContent = copy.faqTitle;
+        const faqGrid = document.createElement('div');
+        faqGrid.className = 'site-footer-faq-grid';
+        copy.faq.forEach(([question, answer]) => {
+            const item = document.createElement('details');
+            item.className = 'site-footer-faq-item';
+            const summary = document.createElement('summary');
+            summary.textContent = question;
+            const content = document.createElement('p');
+            content.textContent = answer;
+            item.append(summary, content);
+            faqGrid.append(item);
+        });
+        faq.append(faqTitle, faqGrid);
+        footer.append(faq);
 
         const brand = document.createElement('div');
         brand.className = 'site-footer-brand';
