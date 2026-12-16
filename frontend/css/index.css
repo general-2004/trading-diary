@@ -4978,6 +4978,13 @@ a:hover,
     box-shadow: inset 0 1px 0 rgba(255,255,255,.055), 0 8px 22px rgba(0,0,0,.15) !important;
 }
 
+.middle-data > .strategy > .strategy-card,
+.middle-data > .strategy > .strategy-card:hover {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
 .analitics-block-wide.is-pro-locked .balance-preview-chart {
     inset: 9% 8%;
     width: 84%;
