@@ -3796,13 +3796,13 @@ function enablePnlCandleInteractions(chart) {
         event.preventDefault();
         if (drag.mode === 'scale-y') {
             const startSpan = drag.max - drag.min;
-            const factor = Math.max(.15, Math.min(8, Math.exp((y - drag.startY) * .006)));
+            const factor = Math.max(.15, Math.min(8, Math.exp((y - drag.startY) * .009)));
             const center = (drag.min + drag.max) / 2;
             const nextSpan = startSpan * factor;
             chart.options.scales.y.min = center - nextSpan / 2;
             chart.options.scales.y.max = center + nextSpan / 2;
         } else {
-            const yShift = (y - drag.startY) / area.height * (drag.yMax - drag.yMin);
+            const yShift = (y - drag.startY) / area.height * (drag.yMax - drag.yMin) * 1.5;
             chart.options.scales.y.min = drag.yMin + yShift;
             chart.options.scales.y.max = drag.yMax + yShift;
         }
