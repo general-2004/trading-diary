@@ -3,15 +3,16 @@
     const themes = {
         classic: { up: '#5CE1A6', down: '#f87171', grid: 'rgba(255,255,255,.065)', axis: '#9ca3af' },
         studio: { up: '#72c8a9', down: '#d47c83', grid: 'rgba(190,205,195,.10)', axis: '#a5b1aa' },
-        midnight: { up: '#50e2bb', down: '#fb6685', grid: 'rgba(153,177,215,.12)', axis: '#9aacc8' },
-        paper: { up: '#16834f', down: '#cf4f5c', grid: 'rgba(39,66,51,.14)', axis: '#61736a' }
+        midnight: { up: '#50e2bb', down: '#fb6685', grid: 'rgba(153,177,215,.12)', axis: '#9aacc8' }
     };
     let activeTheme = 'classic';
 
     function readTheme() {
         try {
             const saved = localStorage.getItem(STORAGE_KEY);
-            return Object.hasOwn(themes, saved) ? saved : 'classic';
+            if (Object.hasOwn(themes, saved)) return saved;
+            localStorage.setItem(STORAGE_KEY, 'classic');
+            return 'classic';
         } catch { return 'classic'; }
     }
 

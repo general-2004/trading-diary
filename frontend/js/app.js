@@ -2413,7 +2413,7 @@ async function renderAnalyticsPnlChart() {
                     fill: false,
                     pointRadius: 0,
                     pointHoverRadius: 5,
-                    pointBackgroundColor: isPaperTheme() ? '#f8faf8' : '#0b111e',
+                    pointBackgroundColor: '#0b111e',
                     pointBorderColor: totalPnl < 0 ? chartTheme.down : chartTheme.up,
                     pointBorderWidth: 2
                 }]
@@ -3644,7 +3644,6 @@ const PNL_CHART_STYLE_KEY = 'tradelog_pnl_chart_style_v1';
 function getPnlChartTheme() {
     return window.TradeLogTheme?.palette?.() || { up: '#5CE1A6', down: '#f87171', grid: 'rgba(255,255,255,.065)', axis: '#9ca3af' };
 }
-function isPaperTheme() { return window.TradeLogTheme?.current?.() === 'paper'; }
 window.addEventListener('tradelog-theme-change', () => {
     const theme = getPnlChartTheme();
     if (Array.isArray(dashboardPnlTrades) && dashboardPnlTrades.length) {
@@ -3667,9 +3666,9 @@ window.addEventListener('tradelog-theme-change', () => {
             if (scale.ticks) scale.ticks.color = theme.axis;
         });
         if (chart.options?.plugins?.tooltip) {
-            chart.options.plugins.tooltip.backgroundColor = isPaperTheme() ? 'rgba(248,250,248,.98)' : 'rgba(10,15,19,.97)';
-            chart.options.plugins.tooltip.titleColor = isPaperTheme() ? '#263a30' : '#eaf0f3';
-            chart.options.plugins.tooltip.bodyColor = isPaperTheme() ? '#52665b' : '#c4cdd2';
+            chart.options.plugins.tooltip.backgroundColor = 'rgba(10,15,19,.97)';
+            chart.options.plugins.tooltip.titleColor = '#eaf0f3';
+            chart.options.plugins.tooltip.bodyColor = '#c4cdd2';
             chart.options.plugins.tooltip.borderColor = theme.grid;
         }
         chart.update('none');
@@ -4017,9 +4016,9 @@ function renderDashboardPnlChart(trades) {
                 plugins: {
                     legend: { display: false },
                     tooltip: {
-                        backgroundColor: isPaperTheme() ? 'rgba(248,250,248,.98)' : 'rgba(10, 15, 19, .97)',
-                        titleColor: isPaperTheme() ? '#263a30' : '#eaf0f3',
-                        bodyColor: isPaperTheme() ? '#52665b' : '#c4cdd2',
+                        backgroundColor: 'rgba(10, 15, 19, .97)',
+                        titleColor: '#eaf0f3',
+                        bodyColor: '#c4cdd2',
                         borderColor: chartTheme.grid, borderWidth: 1,
                         displayColors: false, padding: 10,
                         callbacks: { label: context => {
@@ -4165,7 +4164,7 @@ function renderAnalyticsPnlChartFromTrades(trades) {
     if (badge) { badge.textContent = formatSignedMoney(balance, currency); badge.style.color = color; badge.classList.toggle('negative', balance < 0); }
     if (analyticsPnlChartInstance) analyticsPnlChartInstance.destroy();
     const old = Chart.getChart(canvas); if (old) old.destroy();
-    analyticsPnlChartInstance = new Chart(canvas.getContext('2d'), {type:'line',data:{labels:intraday ? undefined : labels,datasets:[{label:'Cumulative PnL',data:intraday ? series : values,borderColor:color,segment:{borderColor:cumulativeTrendSegmentColor},borderWidth:2.5,tension:.4,fill:false,pointRadius:intraday ? (series.length === 1 ? 4 : 2) : 0,pointHoverRadius:5,pointBackgroundColor:intraday ? series.map(point => point.pnl >= 0 ? chartTheme.up : chartTheme.down) : (isPaperTheme() ? '#f8faf8' : '#0b111e'),pointBorderColor:intraday ? series.map(point => point.pnl >= 0 ? chartTheme.up : chartTheme.down) : color,pointBorderWidth:intraday ? 2 : 0}]},options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{left:10,right:6}},plugins:{legend:{display:false},tooltip:intraday ? {callbacks:{title:items => { const point = items[0]?.raw; return point ? formatBalanceAxisDateTime(point.x, timezone) : ''; }}} : {}},scales:{x:getTradePnlChartXAxis(timezone,labels,chartTheme.axis),y:{grid:{color:chartTheme.grid},ticks:{color:chartTheme.axis}}}}});
+    analyticsPnlChartInstance = new Chart(canvas.getContext('2d'), {type:'line',data:{labels:intraday ? undefined : labels,datasets:[{label:'Cumulative PnL',data:intraday ? series : values,borderColor:color,segment:{borderColor:cumulativeTrendSegmentColor},borderWidth:2.5,tension:.4,fill:false,pointRadius:intraday ? (series.length === 1 ? 4 : 2) : 0,pointHoverRadius:5,pointBackgroundColor:intraday ? series.map(point => point.pnl >= 0 ? chartTheme.up : chartTheme.down) : '#0b111e',pointBorderColor:intraday ? series.map(point => point.pnl >= 0 ? chartTheme.up : chartTheme.down) : color,pointBorderWidth:intraday ? 2 : 0}]},options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{left:10,right:6}},plugins:{legend:{display:false},tooltip:intraday ? {callbacks:{title:items => { const point = items[0]?.raw; return point ? formatBalanceAxisDateTime(point.x, timezone) : ''; }}} : {}},scales:{x:getTradePnlChartXAxis(timezone,labels,chartTheme.axis),y:{grid:{color:chartTheme.grid},ticks:{color:chartTheme.axis}}}}});
 }
 
 function renderAnalyticsEdgeAi(trades) {
