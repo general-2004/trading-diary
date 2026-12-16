@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="../css/index.css?v=chart-theme-picker-20261216-1">
+    <script>try { const t = localStorage.getItem("tradelog_app_theme_v1"); if (["classic","studio","midnight","paper"].includes(t)) document.documentElement.dataset.appTheme = t; } catch {}</script>
+    <link rel="stylesheet" href="../css/index.css?v=global-themes-20261216-1">
     <script>
         try {
             if (sessionStorage.getItem('tradelog-splash-seen') === 'true') {
@@ -163,25 +164,6 @@
                         </div>
                     </div>
 
-                    <div class="pnl-chart-theme-picker" role="group" aria-label="Chart color theme">
-                        <button type="button" class="pnl-chart-theme-option is-selected" data-chart-theme="classic" aria-pressed="true">
-                            <span class="theme-preview theme-preview-classic"><span class="theme-preview-rail"></span><strong>+7.80%</strong><svg viewBox="0 0 100 32" aria-hidden="true"><polyline points="2,26 20,19 34,22 49,10 63,15 80,8 98,2" /></svg></span>
-                            <span class="theme-option-label">Classic</span><span class="theme-option-check" aria-hidden="true">✓</span>
-                        </button>
-                        <button type="button" class="pnl-chart-theme-option" data-chart-theme="studio" aria-pressed="false">
-                            <span class="theme-preview theme-preview-studio"><span class="theme-preview-rail"></span><strong>+7.80%</strong><svg viewBox="0 0 100 32" aria-hidden="true"><polyline points="2,26 20,19 34,22 49,10 63,15 80,8 98,2" /></svg></span>
-                            <span class="theme-option-label">Studio</span><span class="theme-option-check" aria-hidden="true">✓</span>
-                        </button>
-                        <button type="button" class="pnl-chart-theme-option" data-chart-theme="midnight" aria-pressed="false">
-                            <span class="theme-preview theme-preview-midnight"><span class="theme-preview-rail"></span><strong>+7.80%</strong><svg viewBox="0 0 100 32" aria-hidden="true"><polyline points="2,26 20,19 34,22 49,10 63,15 80,8 98,2" /></svg></span>
-                            <span class="theme-option-label">Midnight</span><span class="theme-option-check" aria-hidden="true">✓</span>
-                        </button>
-                        <button type="button" class="pnl-chart-theme-option" data-chart-theme="paper" aria-pressed="false">
-                            <span class="theme-preview theme-preview-paper"><span class="theme-preview-rail"></span><strong>+7.80%</strong><svg viewBox="0 0 100 32" aria-hidden="true"><polyline points="2,26 20,19 34,22 49,10 63,15 80,8 98,2" /></svg></span>
-                            <span class="theme-option-label">Paper</span><span class="theme-option-check" aria-hidden="true">✓</span>
-                        </button>
-                    </div>
-
                     <div class="pnl-chart-box">
                         <canvas id="pnlChart"></canvas>
                     </div>
@@ -311,6 +293,7 @@
         </section>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="../js/index.js?v=chart-theme-picker-20261216-1"></script>
+    <script src="../js/theme.js?v=global-themes-20261216-1"></script>
+    <script src="../js/index.js?v=global-themes-20261216-1"></script>
 </body>
 </html>
