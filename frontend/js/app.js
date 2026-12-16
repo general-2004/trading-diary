@@ -1025,7 +1025,6 @@ if (welcomeEl) {
 const SETTINGS_TRANSLATIONS = {
     ru: {
         'Settings': 'Настройки', 'Manage your account, trading preferences, and integrations.': 'Управляйте аккаунтом, торговыми настройками и подключениями.',
-        'Appearance': 'ВНЕШНИЙ ВИД', 'A look that feels like you.': 'Оформление под ваше настроение.', 'Pick a theme. See the whole page change.': 'Выберите тему — оформление изменится на всех страницах.', 'Your selection is saved on this device.': 'Выбор сохранится на этом устройстве.',
         'WORKSPACE': 'РАБОЧЕЕ ПРОСТРАНСТВО', 'Dashboard': 'Главная', 'Trade History': 'История сделок', 'Analytics': 'Аналитика',
         'Auto-sync-trades': 'Автосинхронизация сделок', 'Connect your exchange to keep your journal up to date': 'Подключите биржу, чтобы дневник сделок всегда был актуален.',
         'Connect exchange': 'Подключить биржу', 'Pro account': 'Pro аккаунт', 'Free account': 'Бесплатный аккаунт', 'Profile': 'ПРОФИЛЬ', 'Personal information': 'Личная информация',
@@ -3642,38 +3641,8 @@ let dashboardRangeChart = null;
 let dashboardPnlTrades = [];
 const PNL_CHART_STYLE_KEY = 'tradelog_pnl_chart_style_v1';
 function getPnlChartTheme() {
-    return window.TradeLogTheme?.palette?.() || { up: '#5CE1A6', down: '#f87171', grid: 'rgba(255,255,255,.065)', axis: '#9ca3af' };
+    return { up: '#5CE1A6', down: '#f87171', grid: 'rgba(255,255,255,.065)', axis: '#9ca3af' };
 }
-window.addEventListener('tradelog-theme-change', () => {
-    const theme = getPnlChartTheme();
-    if (Array.isArray(dashboardPnlTrades) && dashboardPnlTrades.length) {
-        renderDashboardPnlChart(dashboardPnlTrades);
-    }
-    if (typeof Chart === 'undefined') return;
-    Object.values(Chart.instances || {}).forEach(chart => {
-        const chartId = chart.canvas?.id;
-        if (!['analytics-pnl-chart', 'balanceChart'].includes(chartId)) return;
-        for (const dataset of chart.data?.datasets || []) {
-            if (['analytics-pnl-chart', 'balanceChart'].includes(chartId)) {
-                const values = (dataset.data || []).map(point => Number(typeof point === 'object' ? point?.y : point)).filter(Number.isFinite);
-                dataset.borderColor = values.length > 1 && values.at(-1) < values[0] ? theme.down : theme.up;
-                if (Array.isArray(dataset.pointBorderColor)) dataset.pointBorderColor = dataset.pointBorderColor.map((_, index) => Number(dataset.data[index]?.pnl) < 0 ? theme.down : theme.up);
-                if (Array.isArray(dataset.pointBackgroundColor)) dataset.pointBackgroundColor = dataset.pointBackgroundColor.map((_, index) => Number(dataset.data[index]?.pnl) < 0 ? theme.down : theme.up);
-            }
-        }
-        Object.values(chart.options?.scales || {}).forEach(scale => {
-            if (scale.grid) scale.grid.color = theme.grid;
-            if (scale.ticks) scale.ticks.color = theme.axis;
-        });
-        if (chart.options?.plugins?.tooltip) {
-            chart.options.plugins.tooltip.backgroundColor = 'rgba(10,15,19,.97)';
-            chart.options.plugins.tooltip.titleColor = '#eaf0f3';
-            chart.options.plugins.tooltip.bodyColor = '#c4cdd2';
-            chart.options.plugins.tooltip.borderColor = theme.grid;
-        }
-        chart.update('none');
-    });
-});
 let pnlChartStyle = (() => {
     try { return localStorage.getItem(PNL_CHART_STYLE_KEY) === 'candles' ? 'candles' : 'line'; }
     catch { return 'line'; }
