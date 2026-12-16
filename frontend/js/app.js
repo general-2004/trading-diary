@@ -3651,40 +3651,35 @@ let pnlChartStyle = (() => {
 const cumulativePnlCandlestickPlugin = {
     id: 'cumulativePnlCandlesticks',
     afterDatasetsDraw(chart) {
-        if (chart.canvas?.id !== 'pnlChart' || chart.config.type !== 'bar') return;
-        const candles = chart.config.data.datasets[0]?.tradePnlCandles || [];
-        const meta = chart.getDatasetMeta(0);
-        const y = chart.scales.y;
-        if (!y) return;
+        if (chart.canvas?.id !== 'pnlChart') return;
         const ctx = chart.ctx;
         ctx.save();
-        candles.forEach((candle, index) => {
-            const element = meta.data[index];
-            if (!element) return;
-            const x = element.x;
-            const slotWidth = chart.chartArea ? chart.chartArea.width / Math.max(candles.length, 1) : 14;
-            const width = Math.max(6, Math.min(14, slotWidth * .72));
-            const rising = candle.close >= candle.open;
-            const theme = getPnlChartTheme();
-            const color = rising ? theme.up : theme.down;
-            const openY = y.getPixelForValue(candle.open);
-            const closeY = y.getPixelForValue(candle.close);
-            const highY = y.getPixelForValue(candle.high);
-            const lowY = y.getPixelForValue(candle.low);
-            ctx.strokeStyle = color;
-            ctx.fillStyle = color;
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.moveTo(x, highY);
-            ctx.lineTo(x, lowY);
-            ctx.stroke();
-            const bodyTop = Math.min(openY, closeY);
-            const bodyHeight = Math.max(3, Math.abs(closeY - openY));
-            ctx.fillRect(x - width / 2, bodyTop, width, bodyHeight);
-        });
+        if (chart.config.type === 'bar') {
+            const candles = chart.config.data.datasets[0]?.tradePnlCandles || [];
+            const meta = chart.getDatasetMeta(0);
+            const y = chart.scales.y;
+            if (y) candles.forEach((candle, index) => {
+                const element = meta.data[index];
+                if (!element) return;
+                const x = element.x;
+                const slotWidth = chart.chartArea ? chart.chartArea.width / Math.max(candles.length, 1) : 14;
+                const width = Math.max(6, Math.min(14, slotWidth * .72));
+                const color = candle.close >= candle.open ? getPnlChartTheme().up : getPnlChartTheme().down;
+                const openY = y.getPixelForValue(candle.open);
+                const closeY = y.getPixelForValue(candle.close);
+                ctx.strokeStyle = color;
+                ctx.fillStyle = color;
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.moveTo(x, y.getPixelForValue(candle.high));
+                ctx.lineTo(x, y.getPixelForValue(candle.low));
+                ctx.stroke();
+                ctx.fillRect(x - width / 2, Math.min(openY, closeY), width, Math.max(3, Math.abs(closeY - openY)));
+            });
+        }
         const active = chart.tooltip?.getActiveElements?.()[0];
         if (active && chart.chartArea) {
-            ctx.strokeStyle = 'rgba(190, 205, 215, .52)';
+            ctx.strokeStyle = 'rgba(190, 205, 215, .62)';
             ctx.lineWidth = 1;
             ctx.setLineDash([3, 4]);
             ctx.beginPath();
@@ -3981,20 +3976,31 @@ function renderDashboardPnlChart(trades) {
             data: { labels: candleLabels, datasets: [{ data: candles.map((candle, index) => ({ x: index, y: [candle.low, candle.high] })), tradePnlCandles: candles, backgroundColor: 'rgba(0,0,0,0)', borderWidth: 0, barPercentage: .72, categoryPercentage: .78 }] },
             options: {
                 responsive: true, maintainAspectRatio: false, animation: false,
+                interaction: { mode: 'index', axis: 'x', intersect: false },
                 layout: { padding: { left: 10, right: 6 } },
                 plugins: {
                     legend: { display: false },
                     tooltip: {
+                        mode: 'index', axis: 'x', intersect: false,
                         backgroundColor: 'rgba(10, 15, 19, .97)',
                         titleColor: '#eaf0f3',
                         bodyColor: '#c4cdd2',
                         borderColor: chartTheme.grid, borderWidth: 1,
                         displayColors: false, padding: 10,
-                        callbacks: { label: context => {
-                        const candle = candles[context.dataIndex];
-                        if (!candle) return '';
-                        return `Low ${formatMoneyByCurrency(candle.low, currency)}  ·  High ${formatMoneyByCurrency(candle.high, currency)}`;
-                    } } }
+                        callbacks: {
+                            title: items => candleLabels[Math.round(items[0]?.parsed.x)] || '',
+                            label: context => {
+                                const candle = candles[context.dataIndex];
+                                if (!candle) return '';
+                                return [
+                                    `Open  ${formatMoneyByCurrency(candle.open, currency)}`,
+                                    `High  ${formatMoneyByCurrency(candle.high, currency)}`,
+                                    `Low   ${formatMoneyByCurrency(candle.low, currency)}`,
+                                    `Close ${formatMoneyByCurrency(candle.close, currency)}`
+                                ];
+                            }
+                        }
+                    }
                 },
                 scales: {
                     x: { type: 'linear', min: -.5, max: Math.max(.5, candles.length - .5), grid: { display: false }, border: { display: false }, ticks: { color: chartTheme.axis, autoSkip: true, maxTicksLimit: 6, maxRotation: 0, minRotation: 0, padding: 12, callback: value => candleLabels[Math.round(value)] || '' } },
@@ -4028,18 +4034,23 @@ function renderDashboardPnlChart(trades) {
                 responsive: true,
                 maintainAspectRatio: false,
                 animation: false,
+                interaction: { mode: 'index', axis: 'x', intersect: false },
                 layout: { padding: { left: 10, right: 6 } },
                 plugins: {
                     legend: { display: false },
-                    tooltip: intraday
-                        ? { callbacks: { title: items => { const point = items[0]?.raw; return point ? formatBalanceAxisDateTime(point.x, timezone) : ''; } } }
-                        : { callbacks: { title: items => labels[Math.round(items[0]?.parsed.x)] || '' } }
+                    tooltip: {
+                        mode: 'index', axis: 'x', intersect: false,
+                        callbacks: intraday
+                            ? { title: items => { const point = items[0]?.raw; return point ? formatBalanceAxisDateTime(point.x, timezone) : ''; } }
+                            : { title: items => labels[Math.round(items[0]?.parsed.x)] || '' }
+                    }
                 },
                 scales: {
                     x: getTradePnlChartXAxis(timezone, labels, chartTheme.axis),
                     y: { grid: { color: chartTheme.grid }, ticks: { color: chartTheme.axis } }
                 }
-            }
+            },
+            plugins: [cumulativePnlCandlestickPlugin]
         });
         enablePnlCandleInteractions(dashboardRangeChart);
     }
