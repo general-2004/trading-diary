@@ -3660,6 +3660,9 @@ hr {
 }
 .import-feedback-card .active-methods-icon {
     align-self: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     margin: 0 0 2px;
 }
 .import-feedback-card h2,
@@ -3670,8 +3673,8 @@ hr {
     overflow-wrap: anywhere;
     line-height: 1.5;
 }
-.import-feedback-card .active-methods-icon .fi-br-check { padding: 0; background: transparent; font-size: 24px; }
-.import-feedback-card .active-methods-icon .fi-tr-file-csv { padding: 0; background: transparent; font-size: 24px; }
+.import-feedback-card .active-methods-icon .fi-br-check,
+.import-feedback-card .active-methods-icon .fi-tr-file-csv { padding: 0; background: transparent; font-size: 24px; transform: none; }
 .import-feedback-card .try-again-button,
 .import-feedback-card .return-home-button,
 .import-feedback-card .import-feedback-dismiss {
