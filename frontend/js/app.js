@@ -6,6 +6,54 @@ const API_BASE_URL = String(window.TRADING_DIARY_API_URL || localApiFallback).re
 const USE_MOCK_SYNC = false;
 const DEMO_DASHBOARD_MODE = new URLSearchParams(window.location.search).get('demo') === '1'
     && /(?:^|\/)index\.html$/i.test(window.location.pathname);
+const EMPTY_DEMO_SESSION_KEY = 'tradelog_empty_demo_session_v1';
+const EMPTY_DEMO_REQUESTED = new URLSearchParams(window.location.search).get('demo') === 'empty';
+if (EMPTY_DEMO_REQUESTED) {
+    try { sessionStorage.setItem(EMPTY_DEMO_SESSION_KEY, 'true'); } catch {}
+}
+let EMPTY_DEMO_MODE = EMPTY_DEMO_REQUESTED;
+try { EMPTY_DEMO_MODE ||= sessionStorage.getItem(EMPTY_DEMO_SESSION_KEY) === 'true'; } catch {}
+
+if (EMPTY_DEMO_MODE) {
+    const appFetch = window.fetch.bind(window);
+    window.fetch = async (input, init = {}) => {
+        const requestUrl = new URL(typeof input === 'string' ? input : input?.url || '', window.location.href);
+        const method = String(init.method || input?.method || 'GET').toUpperCase();
+        const path = requestUrl.pathname.replace(/\/$/, '');
+        if (method === 'GET') {
+            let emptyPayload = null;
+            if (path.endsWith('/api/trades')) emptyPayload = [];
+            else if (path.endsWith('/api/stats')) emptyPayload = { total_pnl: 0, win_rate: 0, profit_factor: 0, total_trades: 0, pnl_change_pct: 0, pf_change_pct: 0, trades_change_pct: 0 };
+            else if (path.endsWith('/api/pnl-chart')) emptyPayload = { labels: [], values: [] };
+            else if (path.endsWith('/api/chart-data')) emptyPayload = { total_trades: 0, win_rate: 0, total_pnl: 0, labels: [], values: [] };
+            else if (path.endsWith('/api/exchanges/balance-history')) emptyPayload = [];
+            if (emptyPayload !== null) {
+                return new Response(JSON.stringify(emptyPayload), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' }
+                });
+            }
+        }
+
+        const response = await appFetch(input, init);
+        if (method === 'POST' && path.endsWith('/api/trades/import') && response.ok) {
+            EMPTY_DEMO_MODE = false;
+            try { sessionStorage.removeItem(EMPTY_DEMO_SESSION_KEY); } catch {}
+            window.history.replaceState(null, '', `${window.location.pathname}${window.location.hash}`);
+        }
+        return response;
+    };
+
+    const banner = document.createElement('div');
+    banner.setAttribute('role', 'status');
+    banner.style.cssText = 'position:fixed;z-index:10000;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:calc(100vw - 24px);padding:10px 14px;border:1px solid #2a5144;border-radius:12px;background:#111a19;color:#dce7e4;font:13px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px #0008';
+    banner.innerHTML = '<span>Empty demo mode · trades are hidden in this tab</span><button type="button" style="border:0;border-radius:8px;padding:7px 10px;background:#55dda4;color:#07130e;font:600 12px system-ui,sans-serif;cursor:pointer">Exit demo</button>';
+    banner.querySelector('button').addEventListener('click', () => {
+        try { sessionStorage.removeItem(EMPTY_DEMO_SESSION_KEY); } catch {}
+        window.location.assign(`${window.location.pathname}${window.location.hash}`);
+    });
+    document.body.appendChild(banner);
+}
 const DEMO_DASHBOARD_TRADES = [
     { id: 'demo-btc-1', external_id: 'demo-btc-1', pair: 'BTCUSDT', direction: 'LONG', entry_price: 64200, exit_price: 65150, pnl: 47.5, strategy: 'FVG', exchange: 'demo', date: new Date(Date.now() - 2 * 86400000).toISOString() },
     { id: 'demo-eth-1', external_id: 'demo-eth-1', pair: 'ETHUSDT', direction: 'SHORT', entry_price: 3380, exit_price: 3315, pnl: 32.5, strategy: 'Liquidity Sweep', exchange: 'demo', date: new Date(Date.now() - 4 * 86400000).toISOString() },
@@ -163,11 +211,17 @@ window.setCurrentPositionsError = (error, exchange) => {
 
 window.addEventListener('load', () => {
     let snapshot = null;
-    try { snapshot = JSON.parse(localStorage.getItem(CURRENT_POSITIONS_STORAGE_KEY) || 'null'); } catch {}
+    if (EMPTY_DEMO_MODE) {
+        snapshot = { positions: [], updatedAt: new Date().toISOString() };
+    } else {
+        try { snapshot = JSON.parse(localStorage.getItem(CURRENT_POSITIONS_STORAGE_KEY) || 'null'); } catch {}
+    }
     renderCurrentTrades(snapshot);
-    refreshCurrentPositionPrices();
-    refreshCurrentPositionsSnapshot();
-    if (document.getElementById('current-trades-content')) {
+    if (!EMPTY_DEMO_MODE) {
+        refreshCurrentPositionPrices();
+        refreshCurrentPositionsSnapshot();
+    }
+    if (!EMPTY_DEMO_MODE && document.getElementById('current-trades-content')) {
         window.setInterval(refreshCurrentPositionPrices, 5000);
         window.setInterval(refreshCurrentPositionsSnapshot, 20000);
     }
@@ -251,6 +305,14 @@ async function refreshCurrentPositionPrices() {
     if (!['api', 'csv'].includes(activeSource)) activeSource = saved.length ? 'api' : 'csv';
     saveActiveTradeSource(activeSource);
 })();
+
+// Keep the signed-in account's browser cache intact while the temporary empty
+// demo view is active. The server data is untouched until a CSV import succeeds.
+if (EMPTY_DEMO_MODE) {
+    window.apiExchangeTrades = [];
+    window.activeTradeSource = 'csv';
+    window.hasActiveApiTrades = false;
+}
 
 const DEFAULT_PRO_STATUS = false;
 const PRO_STATUS_STORAGE_KEY = 'tradelog_demo_pro_status_v2';
