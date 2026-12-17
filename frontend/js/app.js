@@ -3695,7 +3695,6 @@ function enablePnlCandleInteractions(chart) {
     const canvas = chart.canvas;
     const previous = canvas.__pnlCandleHandlers;
     if (previous) {
-        canvas.removeEventListener('wheel', previous.wheel);
         canvas.removeEventListener('dblclick', previous.reset);
         canvas.removeEventListener('pointerdown', previous.pointerDown);
         canvas.removeEventListener('pointermove', previous.pointerMove);
@@ -3703,56 +3702,10 @@ function enablePnlCandleInteractions(chart) {
         canvas.removeEventListener('pointercancel', previous.pointerEnd);
     }
     let drag = null;
-    const setXViewport = (min, max) => {
-        const xScale = chart.scales.x;
-        if (xScale?.type === 'category') {
-            const labels = chart.data.labels || [];
-            if (labels.length < 2) return;
-            const lowIndex = Math.max(0, Math.min(labels.length - 2, Math.round(min)));
-            const highIndex = Math.max(lowIndex + 1, Math.min(labels.length - 1, Math.round(max)));
-            chart.options.scales.x.min = labels[lowIndex];
-            chart.options.scales.x.max = labels[highIndex];
-            return;
-        }
-        chart.options.scales.x.min = min;
-        chart.options.scales.x.max = max;
-    };
-    const wheel = event => {
-        if (chart.config.type !== 'bar') return;
-        const rect = canvas.getBoundingClientRect();
-        const xPixel = event.clientX - rect.left;
-        const yPixel = event.clientY - rect.top;
-        const area = chart.chartArea;
-        if (!area || yPixel < area.top || yPixel > area.bottom) return;
-        event.preventDefault();
-        const factor = event.deltaY < 0 ? .85 : 1.18;
-        if (xPixel <= area.left + 2) {
-            const scale = chart.scales.y;
-            const anchor = scale.getValueForPixel(yPixel);
-            const min = anchor - (anchor - scale.min) * factor;
-            const max = anchor + (scale.max - anchor) * factor;
-            if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min) return;
-            chart.options.scales.y.min = min;
-            chart.options.scales.y.max = max;
-        } else {
-            const scale = chart.scales.x;
-            const count = chart.data.labels?.length || chart.data.datasets[0]?.data?.length || 1;
-            const minNow = Number.isFinite(scale.min) ? scale.min : 0;
-            const maxNow = Number.isFinite(scale.max) ? scale.max : Math.max(0, count - 1);
-            const anchor = scale.getValueForPixel(xPixel);
-            const min = anchor - (anchor - minNow) * factor;
-            const max = anchor + (maxNow - anchor) * factor;
-            if (!Number.isFinite(min) || !Number.isFinite(max) || max - min < 1) return;
-            setXViewport(min, max);
-        }
-        chart.update('none');
-    };
     const reset = () => {
         drag = null;
         delete chart.options.scales.y.min;
         delete chart.options.scales.y.max;
-        delete chart.options.scales.x.min;
-        delete chart.options.scales.x.max;
         chart.update('none');
     };
     const pointerDown = event => {
@@ -3760,20 +3713,14 @@ function enablePnlCandleInteractions(chart) {
         const x = event.clientX - rect.left;
         const y = event.clientY - rect.top;
         const area = chart.chartArea;
-        if (!area || y < area.top || y > area.bottom) return;
+        if (!area || x < area.left || x > area.right || y < area.top || y > area.bottom) return;
         event.preventDefault();
-        if (x <= area.left + 2) {
-            const scale = chart.scales.y;
-            drag = { mode: 'scale-y', pointerId: event.pointerId, startY: y, min: scale.min, max: scale.max };
-            canvas.style.cursor = 'ns-resize';
-        } else if (x >= area.left && x <= area.right) {
-            const yScale = chart.scales.y;
-            drag = {
-                mode: 'pan-y', pointerId: event.pointerId, startY: y,
-                yMin: yScale.min, yMax: yScale.max
-            };
-            canvas.style.cursor = 'grabbing';
-        } else return;
+        const yScale = chart.scales.y;
+        drag = {
+            mode: 'pan-y', pointerId: event.pointerId, startY: y,
+            yMin: yScale.min, yMax: yScale.max
+        };
+        canvas.style.cursor = 'grabbing';
         canvas.setPointerCapture?.(event.pointerId);
     };
     const pointerMove = event => {
@@ -3782,25 +3729,14 @@ function enablePnlCandleInteractions(chart) {
         const y = event.clientY - rect.top;
         const area = chart.chartArea;
         if (!drag) {
-            canvas.style.cursor = chart.config.type === 'bar' && area && x <= area.left + 2 && y >= area.top && y <= area.bottom
-                ? 'ns-resize'
-                : area && x >= area.left && x <= area.right && y >= area.top && y <= area.bottom ? 'grab' : 'crosshair';
+            canvas.style.cursor = area && x >= area.left && x <= area.right && y >= area.top && y <= area.bottom ? 'grab' : 'crosshair';
             return;
         }
         if (event.pointerId !== drag.pointerId) return;
         event.preventDefault();
-        if (drag.mode === 'scale-y') {
-            const startSpan = drag.max - drag.min;
-            const factor = Math.max(.15, Math.min(8, Math.exp((y - drag.startY) * .009)));
-            const center = (drag.min + drag.max) / 2;
-            const nextSpan = startSpan * factor;
-            chart.options.scales.y.min = center - nextSpan / 2;
-            chart.options.scales.y.max = center + nextSpan / 2;
-        } else {
-            const yShift = (y - drag.startY) / area.height * (drag.yMax - drag.yMin) * 1.5;
-            chart.options.scales.y.min = drag.yMin + yShift;
-            chart.options.scales.y.max = drag.yMax + yShift;
-        }
+        const yShift = (y - drag.startY) / area.height * (drag.yMax - drag.yMin) * 1.5;
+        chart.options.scales.y.min = drag.yMin + yShift;
+        chart.options.scales.y.max = drag.yMax + yShift;
         chart.update('none');
     };
     const pointerEnd = event => {
@@ -3811,13 +3747,12 @@ function enablePnlCandleInteractions(chart) {
             canvas.releasePointerCapture(event.pointerId);
         }
     };
-    canvas.addEventListener('wheel', wheel, { passive: false });
     canvas.addEventListener('dblclick', reset);
     canvas.addEventListener('pointerdown', pointerDown);
     canvas.addEventListener('pointermove', pointerMove);
     canvas.addEventListener('pointerup', pointerEnd);
     canvas.addEventListener('pointercancel', pointerEnd);
-    canvas.__pnlCandleHandlers = { wheel, reset, pointerDown, pointerMove, pointerEnd };
+    canvas.__pnlCandleHandlers = { reset, pointerDown, pointerMove, pointerEnd };
     canvas.style.touchAction = 'none';
     canvas.style.cursor = 'crosshair';
 }
