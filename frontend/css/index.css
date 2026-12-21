@@ -4835,7 +4835,7 @@ a:hover,
     .pnl-chart-box { width: 100%; height: 220px; min-width: 0; }
     .strategy-card { min-height: 300px; padding: 16px 13px; }
     .setup-list { gap: 13px; }
-    .setup-row { grid-template-columns: minmax(0, 1.2fr) minmax(52px, .7fr) minmax(60px, 1fr) 34px; gap: 6px; }
+    .setup-row { grid-template-columns: minmax(0, .55fr) minmax(110px, 2fr) 42px; gap: 8px; }
     .setup-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .setup-trades, .setup-wr { white-space: nowrap; }
     .best-setup-banner { gap: 6px; padding: 9px; }
@@ -4894,7 +4894,7 @@ a:hover,
     .navigation nav a:hover, .navigation nav a.is-active, .navigation nav a.is-active:hover { padding-right: 7px !important; padding-left: 7px !important; }
     .data { gap: 6px; }
     .data-block { padding: 10px 8px; }
-    .setup-row { grid-template-columns: minmax(0, 1fr) minmax(48px, .9fr) 36px; gap: 8px; }
+    .setup-row { grid-template-columns: minmax(0, .45fr) minmax(110px, 2fr) 42px; gap: 8px; }
     .setup-label .setup-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .trade-advanced-filters { grid-template-columns: minmax(0, 1fr); }
 }
