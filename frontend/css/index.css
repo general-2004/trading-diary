@@ -3674,7 +3674,18 @@ hr {
     line-height: 1.5;
 }
 .import-feedback-card .active-methods-icon .fi-br-check,
-.import-feedback-card .active-methods-icon .fi-tr-file-csv { padding: 0; background: transparent; font-size: 24px; transform: none; }
+.import-feedback-card .active-methods-icon .fi-tr-file-csv {
+    display: block;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    background: transparent;
+    font-size: 24px;
+    line-height: 1;
+}
+.import-feedback-card .active-methods-icon .fi-br-check {
+    transform: translateY(3px);
+}
 .import-feedback-card .try-again-button,
 .import-feedback-card .return-home-button,
 .import-feedback-card .import-feedback-dismiss {
