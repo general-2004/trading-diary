@@ -4891,7 +4891,8 @@ a:hover,
     .navigation nav a:hover, .navigation nav a.is-active, .navigation nav a.is-active:hover { padding-right: 7px !important; padding-left: 7px !important; }
     .data { gap: 6px; }
     .data-block { padding: 10px 8px; }
-    .setup-row { grid-template-columns: minmax(0, 1fr) minmax(48px, .65fr) minmax(48px, .9fr) 31px; gap: 4px; }
+    .setup-row { grid-template-columns: minmax(0, 1fr) minmax(48px, .9fr) 36px; gap: 8px; }
+    .setup-label .setup-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .trade-advanced-filters { grid-template-columns: minmax(0, 1fr); }
 }
 
