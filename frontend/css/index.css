@@ -4775,7 +4775,10 @@ a:hover,
 
 @media (max-width: 600px) {
     .middle-data > .strategy { padding: 16px; }
-    .setup-row { grid-template-columns: minmax(0, 1.4fr) minmax(56px, 1fr) 36px; }
+    .setup-row { grid-template-columns: minmax(0, 1.5fr) minmax(50px, 1fr) 36px; gap: 8px; }
+    .setup-label { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+    .setup-label .setup-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .setup-label .setup-trades { min-width: 0; white-space: nowrap; }
 }
 
 /* Final mobile layout overrides: keep every page inside the viewport while
