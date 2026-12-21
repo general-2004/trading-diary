@@ -3684,7 +3684,7 @@ hr {
     line-height: 1;
 }
 .import-feedback-card .active-methods-icon .fi-br-check {
-    transform: translateY(3px);
+    transform: translateY(1px);
 }
 .import-feedback-card .try-again-button,
 .import-feedback-card .return-home-button,
