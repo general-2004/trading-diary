@@ -4775,9 +4775,9 @@ a:hover,
 
 @media (max-width: 600px) {
     .middle-data > .strategy { padding: 16px; }
-    .setup-row { grid-template-columns: minmax(0, 1.5fr) minmax(50px, 1fr) 36px; gap: 8px; }
-    .setup-label { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; }
-    .setup-label .setup-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .setup-row { grid-template-columns: minmax(0, .95fr) minmax(90px, 1.55fr) 42px; gap: 8px; }
+    .setup-label { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 1px; }
+    .setup-label .setup-name { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .setup-label .setup-trades { min-width: 0; white-space: nowrap; }
 }
 
@@ -4926,6 +4926,22 @@ a:hover,
 .site-footer-brand .brand-mark { width: 28px; height: 28px; flex-basis: 28px; }
 .site-footer-brand .brand-name { font-size: 19px; }
 .site-footer-brand > p { max-width: 280px; margin: 12px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.6; }
+
+.header-right button.is-popover-open,
+.header-right button.is-popover-open:hover {
+    border-color: rgba(92,225,166,.45);
+    background: rgba(92,225,166,.1);
+    color: #5CE1A6;
+    box-shadow: none;
+}
+@media (hover: none) {
+    .header-right button:not(.is-popover-open):hover {
+        border-color: var(--border-strong);
+        background: #12171C;
+        color: #c4cbd1;
+        box-shadow: none;
+    }
+}
 .site-footer-column h2 { margin: 2px 0 12px; color: #e6ecef; font-size: 12px; font-weight: 700; }
 .site-footer-column ul { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
 .site-footer-column a, .site-footer-column button { padding: 0; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 12px; line-height: 1.4; text-align: left; text-decoration: none; cursor: pointer; }

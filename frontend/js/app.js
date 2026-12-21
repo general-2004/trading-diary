@@ -2743,15 +2743,24 @@ function renderTopPairs(trades) {
     }).join('');
 }
 
+function setHeaderPopoverButtonState(button, isOpen) {
+    if (!button) return;
+    button.classList.toggle('is-popover-open', Boolean(isOpen));
+    button.setAttribute('aria-expanded', String(Boolean(isOpen)));
+    if (!isOpen && document.activeElement === button) button.blur();
+}
+
 function initHeaderControls(onRangeChange) {
     const bellBtn = document.querySelector('.notification-button');
     const calBtn = document.querySelector('.calendar-button');
     let bellPopover = null;
 
     if (bellBtn) {
+        setHeaderPopoverButtonState(bellBtn, false);
         document.addEventListener('click', (e) => {
             if (bellPopover && !bellPopover.hidden && !bellPopover.contains(e.target) && e.target !== bellBtn) {
                 bellPopover.hidden = true;
+                setHeaderPopoverButtonState(bellBtn, false);
             }
         });
     }
@@ -2841,6 +2850,7 @@ function initHeaderControls(onRangeChange) {
     };
 
     if (calBtn) {
+        setHeaderPopoverButtonState(calBtn, false);
         window.refreshCalendarRangeControl();
         calBtn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -2870,6 +2880,7 @@ function initHeaderControls(onRangeChange) {
                     try { localStorage.setItem(DATE_RANGE_STORAGE_KEY, activeRange); } catch {}
                     if (typeof onRangeChange === 'function') onRangeChange(activeRange);
                     calPopover.hidden = true;
+                    setHeaderPopoverButtonState(calBtn, false);
                 });
 
                 document.body.appendChild(calPopover);
@@ -2877,6 +2888,7 @@ function initHeaderControls(onRangeChange) {
 
             const isOpen = !calPopover.hidden;
             calPopover.hidden = isOpen;
+            setHeaderPopoverButtonState(calBtn, !isOpen);
             if (!isOpen) {
                 calendarMonth = selectedDay() ? new Date(`${selectedDay()}T12:00:00`) : new Date();
                 renderCalendarPopover();
@@ -2893,6 +2905,7 @@ function initHeaderControls(onRangeChange) {
         document.addEventListener('click', (e) => {
             if (calPopover && !calPopover.hidden && !calPopover.contains(e.target) && e.target !== calBtn) {
                 calPopover.hidden = true;
+                setHeaderPopoverButtonState(calBtn, false);
             }
         });
     }
@@ -3388,7 +3401,10 @@ function setupBellButton() {
         const popoverTop = bellPopover.getBoundingClientRect().top;
         // The header area above the panel dismisses it; clicks beside or below
         // the panel leave it open so its notification and price alert controls work.
-        if (event.clientY < popoverTop) bellPopover.hidden = true;
+        if (event.clientY < popoverTop) {
+            bellPopover.hidden = true;
+            setHeaderPopoverButtonState(activeBellButton, false);
+        }
     });
     document.addEventListener('click', (e) => {
         const btn = e.target.closest('.notification-button');
@@ -3470,6 +3486,7 @@ function setupBellButton() {
             activeBellButton = btn;
             const willOpen = bellPopover.hidden;
             bellPopover.hidden = !willOpen;
+            setHeaderPopoverButtonState(btn, willOpen);
             if (willOpen) {
                 renderBellPopover();
                 positionBellPopover(btn);
