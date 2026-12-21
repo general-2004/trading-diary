@@ -854,8 +854,31 @@ async def import_trades(file: UploadFile = File(...), db: Session = Depends(get_
             cleaned_lines.append(trimmed)
         decoded = '\n'.join(cleaned_lines)
 
-        reader = csv.DictReader(io.StringIO(decoded))
+        # Spreadsheet apps on comma-decimal locales export CSV with semicolon
+        # separators, while English locale exports use commas. The header row
+        # has no numeric values, so it gives us a reliable delimiter signal.
+        header_line = next((line for line in decoded.splitlines() if line.strip()), '')
+        delimiter = max((',', ';', '\t'), key=header_line.count)
+        if header_line.count(delimiter) == 0:
+            delimiter = ','
+        reader = csv.DictReader(io.StringIO(decoded), delimiter=delimiter)
         normalize_header = lambda value: re.sub(r'[^a-z0-9]+', '_', str(value or '').strip().lower()).strip('_')
+
+        def parse_trade_number(value):
+            text = str(value or '').strip().replace('\u00a0', '').replace('\u202f', '').replace(' ', '')
+            if not text:
+                return 0.0
+            # Accept decimal commas and common thousands separators from
+            # localized spreadsheet exports (for example 1.234,56 or 1,234.56).
+            if ',' in text and '.' in text:
+                if text.rfind(',') > text.rfind('.'):
+                    text = text.replace('.', '').replace(',', '.')
+                else:
+                    text = text.replace(',', '')
+            elif ',' in text:
+                text = text.replace(',', '.')
+            return float(text)
+
         headers = {normalize_header(header) for header in (reader.fieldnames or [])}
         if not headers.intersection({"pair", "symbol", "market"}) or not headers.intersection({"pnl", "realized_pnl", "closed_pnl", "profit"}):
             raise HTTPException(status_code=400, detail="Неподдерживаемый формат CSV. Нужны столбцы Pair/Symbol и PnL/Profit.")
@@ -884,9 +907,9 @@ async def import_trades(file: UploadFile = File(...), db: Session = Depends(get_
                 except ValueError as error:
                     raise HTTPException(status_code=400, detail="Некорректная дата в CSV. Используйте YYYY-MM-DD, MM-DD-YYYY или ISO формат.") from error
             try:
-                trade_entry = float(values.get('entry_price') or values.get('avg_entry_price') or values.get('avgentryprice') or 0)
-                trade_exit = float(values.get('exit_price') or values.get('avg_exit_price') or values.get('avgexitprice') or 0)
-                trade_pnl = float(raw_pnl)
+                trade_entry = parse_trade_number(values.get('entry_price') or values.get('avg_entry_price') or values.get('avgentryprice') or 0)
+                trade_exit = parse_trade_number(values.get('exit_price') or values.get('avg_exit_price') or values.get('avgexitprice') or 0)
+                trade_pnl = parse_trade_number(raw_pnl)
             except (TypeError, ValueError) as error:
                 raise HTTPException(status_code=400, detail="В CSV найдены некорректные числовые значения цены или PnL.") from error
             if not trade_pair:
