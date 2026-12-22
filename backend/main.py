@@ -351,7 +351,47 @@ async def create_checkout(payload: CheckoutRequest, user: User = Depends(get_cur
         raise HTTPException(status_code=400, detail="Choose a valid Pro plan")
     base, client_id, secret = _paypal_config()
     if user.billing_status in ("pending", "active") and user.paypal_subscription_id:
-        raise HTTPException(status_code=409, detail="A PayPal subscription is already active or awaiting approval")
+        # A checkout can be abandoned after PayPal creates its subscription but
+        # before the user approves it. Resume that approval instead of leaving
+        # the account permanently blocked by a stale local `pending` flag.
+        async with httpx.AsyncClient(timeout=20) as client:
+            access_token = await _paypal_access_token(client, base, client_id, secret)
+            existing_response = await client.get(
+                f"{base}/v1/billing/subscriptions/{user.paypal_subscription_id}",
+                headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
+            )
+        if existing_response.status_code == 404:
+            user.paypal_subscription_id = None
+            user.billing_status = "free"
+            user.plan = "free"
+            user.plan_expires_at = None
+            db.commit()
+        elif existing_response.is_error:
+            raise HTTPException(status_code=502, detail="Could not verify the existing PayPal subscription")
+        else:
+            existing = existing_response.json()
+            existing_status = str(existing.get("status", "")).upper()
+            if existing_status == "ACTIVE":
+                plan = _paypal_plan_name(existing.get("plan_id"))
+                if plan:
+                    user.plan = plan
+                    user.billing_status = "active"
+                    user.plan_expires_at = _subscription_expiry(existing.get("billing_info") or {}, plan)
+                    db.commit()
+                raise HTTPException(status_code=409, detail="A PayPal subscription is already active")
+            if existing_status in ("CREATED", "APPROVAL_PENDING", "APPROVED"):
+                approval = next((link["href"] for link in existing.get("links", []) if link.get("rel") == "approve"), None)
+                if approval:
+                    return {"approval_url": approval}
+                raise HTTPException(status_code=502, detail="PayPal did not return an approval link for the existing subscription")
+            if existing_status in ("CANCELLED", "EXPIRED"):
+                user.paypal_subscription_id = None
+                user.billing_status = "free"
+                user.plan = "free"
+                user.plan_expires_at = None
+                db.commit()
+            else:
+                raise HTTPException(status_code=409, detail=f"The existing PayPal subscription has status {existing_status or 'unknown'}")
     plan_id = os.getenv("PAYPAL_MONTHLY_PLAN_ID" if payload.plan == "monthly" else "PAYPAL_YEARLY_PLAN_ID")
     app_url = os.getenv("APP_BASE_URL", "").rstrip("/")
     if not plan_id or not app_url:
