@@ -449,16 +449,9 @@ async def create_checkout(payload: CheckoutRequest, user: User = Depends(get_cur
                     if approval:
                         return {"approval_url": approval}
                     raise HTTPException(status_code=502, detail="PayPal did not return an approval link for the existing subscription")
-                # Replace an unfinished approval attempt when the buyer changes
-                # their plan or promo code. Never do this for an active plan.
-                async with httpx.AsyncClient(timeout=20) as client:
-                    cancelled = await client.post(
-                        f"{base}/v1/billing/subscriptions/{user.paypal_subscription_id}/cancel",
-                        headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
-                        json={"reason": "Replaced by a new checkout selection"},
-                    )
-                if cancelled.is_error:
-                    raise HTTPException(status_code=502, detail="PayPal could not close the earlier checkout. Please cancel it in PayPal and try again.")
+                # PayPal cannot cancel a subscription that is still awaiting
+                # buyer approval. Detach that unapproved attempt locally so a
+                # changed plan or promo code can start a fresh checkout.
                 user.paypal_subscription_id = None
                 user.billing_status = "free"
                 user.plan = "free"
