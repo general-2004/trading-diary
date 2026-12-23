@@ -485,7 +485,19 @@ async def create_checkout(payload: CheckoutRequest, user: User = Depends(get_cur
             },
         )
         if response.is_error:
-            raise HTTPException(status_code=502, detail="PayPal could not create the subscription")
+            try:
+                paypal_error = response.json()
+            except ValueError:
+                paypal_error = {"message": response.text[:500]}
+            logger.warning("PayPal subscription create rejected (%s): %s", response.status_code, paypal_error)
+            reasons = [
+                str(item.get("description") or item.get("issue"))
+                for item in paypal_error.get("details", [])
+                if isinstance(item, dict) and (item.get("description") or item.get("issue"))
+            ] if isinstance(paypal_error, dict) else []
+            paypal_message = paypal_error.get("message", "") if isinstance(paypal_error, dict) else ""
+            detail = "; ".join(part for part in [paypal_message, *reasons] if part)
+            raise HTTPException(status_code=502, detail=f"PayPal could not create the subscription: {detail or 'check the PayPal plan and account mode'}")
     result = response.json()
     user.paypal_subscription_id = result.get("id")
     user.billing_status = "pending"
