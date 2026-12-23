@@ -33,6 +33,8 @@ class User(Base):
     plan_expires_at = Column(DateTime, nullable=True)
     billing_status = Column(String(24), nullable=False, default='free')
     paypal_subscription_id = Column(String(128), unique=True, nullable=True)
+    affiliate_code = Column(String(32), nullable=True)
+    affiliate_partner = Column(String(64), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
 

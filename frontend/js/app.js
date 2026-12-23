@@ -328,6 +328,7 @@ function readProStatus() {
     };
 }
 const PRO_STATE = readProStatus();
+let appliedPromoCode = '';
 function enforceApiTradePlanAccess() {
     if (!DEMO_DASHBOARD_MODE && !PRO_STATE.isPro && window.activeTradeSource === 'api') saveActiveTradeSource('csv');
 }
@@ -923,13 +924,73 @@ function updateProPlanCards() {
     });
     const note = document.querySelector('[data-billing-note]');
     if (note) note.textContent = russian
-        ? 'Оплата через PayPal появится после настройки аккаунта продавца.'
-        : 'PayPal checkout will be available after merchant setup.';
+        ? 'Промокод даёт скидку 20% на подписку.'
+        : 'A valid promo code gives 20% off your subscription.';
+    ensurePromoCodeControls();
 }
 
 function closeProModal() {
     const modal = document.getElementById('pro-feature-overlay');
     if (modal) hideOverlayElement(modal);
+}
+
+function ensurePromoCodeControls() {
+    const modal = document.getElementById('pro-feature-overlay');
+    const note = modal?.querySelector('[data-billing-note]');
+    if (!modal || !note) return;
+    let form = modal.querySelector('.pro-promo-code');
+    const isRussian = () => getUserPrefs().language === 'ru';
+    if (!form) {
+        form = document.createElement('div');
+        form.className = 'pro-promo-code';
+        form.innerHTML = '<label class="pro-promo-label" for="pro-promo-input"></label><div class="pro-promo-controls"><input id="pro-promo-input" class="pro-promo-input" type="text" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="pro-promo-apply" type="button"></button></div><span class="pro-promo-status" role="status" aria-live="polite"></span>';
+        note.parentNode.insertBefore(form, note);
+    const input = form.querySelector('.pro-promo-input');
+    const button = form.querySelector('.pro-promo-apply');
+    const status = form.querySelector('.pro-promo-status');
+    input.addEventListener('input', () => {
+        if (input.value.trim().toUpperCase() === appliedPromoCode) return;
+        appliedPromoCode = '';
+        status.textContent = '';
+        status.classList.remove('is-error', 'is-success');
+        updateProPlanCards();
+    });
+    button.addEventListener('click', async () => {
+        const code = input.value.trim().toUpperCase();
+        if (!code) {
+            appliedPromoCode = '';
+            status.classList.remove('is-error', 'is-success');
+            status.textContent = isRussian() ? 'Введи промокод.' : 'Enter a promo code.';
+            return;
+        }
+        button.disabled = true;
+        status.classList.remove('is-error', 'is-success');
+        status.textContent = isRussian() ? 'Проверяем код…' : 'Checking code…';
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/billing/promo/validate`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.detail || (isRussian() ? 'Промокод недействителен.' : 'Promo code is invalid.'));
+            appliedPromoCode = data.code;
+            input.value = appliedPromoCode;
+            updateProPlanCards();
+            status.classList.add('is-success');
+            status.textContent = isRussian() ? `Промокод применён: скидка ${data.discount_label}.` : `Code applied: ${data.discount_label}.`;
+        } catch (error) {
+            appliedPromoCode = '';
+            updateProPlanCards();
+            status.classList.add('is-error');
+            status.textContent = error.message || (isRussian() ? 'Не удалось проверить промокод.' : 'Could not validate promo code.');
+        } finally {
+            button.disabled = false;
+        }
+    });
+    }
+    const russian = isRussian();
+    form.querySelector('.pro-promo-label').textContent = russian ? 'Промокод' : 'Promo code';
+    form.querySelector('.pro-promo-input').placeholder = russian ? 'Введите код' : 'Enter code';
+    form.querySelector('.pro-promo-apply').textContent = russian ? 'Применить' : 'Apply';
 }
 
 document.addEventListener('click', (e) => {
@@ -950,7 +1011,7 @@ document.addEventListener('click', (e) => {
         const note = document.querySelector('[data-billing-note]');
         if (note) note.textContent = getUserPrefs().language === 'ru' ? 'Подключаем PayPal…' : 'Connecting to PayPal…';
         fetch(`${API_BASE_URL}/api/billing/checkout`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan })
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan, promo_code: appliedPromoCode || null })
         }).then(async (response) => {
             const data = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(data.detail || 'PayPal checkout is unavailable');

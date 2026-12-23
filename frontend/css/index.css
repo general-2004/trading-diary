@@ -3413,6 +3413,16 @@ hr {
 .pro-plan-card-featured .pro-plan-action { border-color: transparent; background: #5ce1a6; color: #06281e; }
 .pro-plan-card.is-current .pro-plan-action { border-color: rgba(92,225,166,.35); background: rgba(92,225,166,.12); color: #5ce1a6; }
 .pro-billing-note { margin: 0; color: #82909d; font-size: 11px; text-align: center; }
+.pro-promo-code { display: grid; gap: 7px; margin: 2px auto 0; width: min(100%, 420px); text-align: left; }
+.pro-promo-label { color: #aab5bd; font-size: 11px; font-weight: 700; }
+.pro-promo-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.pro-promo-input { width: 100%; min-width: 0; min-height: 38px; padding: 0 11px; border: 1px solid #29343d; border-radius: 8px; background: #0c1319; color: #edf3f4; font: inherit; font-size: 12px; text-transform: uppercase; }
+.pro-promo-input:focus { outline: 2px solid rgba(92,225,166,.32); border-color: #5ce1a6; }
+.pro-promo-apply { min-height: 38px; padding: 0 16px; border: 1px solid rgba(92,225,166,.45); border-radius: 8px; background: rgba(92,225,166,.12); color: #5ce1a6; font-size: 11px; font-weight: 700; cursor: pointer; }
+.pro-promo-apply:disabled { cursor: progress; opacity: .65; }
+.pro-promo-status { min-height: 15px; color: #82909d; font-size: 10px; }
+.pro-promo-status.is-success { color: #5ce1a6; }
+.pro-promo-status.is-error { color: #f87171; }
 .pro-plan-options + .pro-billing-note { transform: none; }
 .pro-modal-card:has(.pro-plan-options) > p { transform: none; }
 .pro-modal-card:has(.pro-plan-options) .pro-modal-actions { margin-top: 0; }

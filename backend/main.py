@@ -37,6 +37,15 @@ with engine.begin() as connection:
         }
         if "user_id" not in columns:
             connection.execute(text(f"ALTER TABLE {table} ADD COLUMN user_id INTEGER"))
+    user_columns = {row[1] for row in connection.execute(text("PRAGMA table_info(users)"))} if engine.dialect.name == "sqlite" else {
+        row[0] for row in connection.execute(text(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = 'users'"
+        ))
+    }
+    if "affiliate_code" not in user_columns:
+        connection.execute(text("ALTER TABLE users ADD COLUMN affiliate_code VARCHAR(32)"))
+    if "affiliate_partner" not in user_columns:
+        connection.execute(text("ALTER TABLE users ADD COLUMN affiliate_partner VARCHAR(64)"))
 
 app = FastAPI()
 logger = logging.getLogger(__name__)
@@ -52,6 +61,10 @@ class Credentials(BaseModel):
 
 class CheckoutRequest(BaseModel):
     plan: str
+    promo_code: Optional[str] = Field(default=None, max_length=32)
+
+class PromoCodeRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=32)
 
 class NotificationPayload(BaseModel):
     id: str = Field(min_length=1, max_length=96)
@@ -318,10 +331,42 @@ def _paypal_config():
         raise HTTPException(status_code=503, detail="PayPal billing is not configured")
     return base, client_id, secret
 
+DEFAULT_PAYPAL_PLAN_IDS = {
+    "monthly": "P-90G1281620362921DNMLQAWY",
+    "yearly": "P-06C56625FG224445DNMLQDHA",
+}
+PROMO_PAYPAL_PLAN_ID = os.getenv("PAYPAL_PROMO_PLAN_ID", "P-9PA67930SU892381BNMV2G4A")
+PROMO_CODES = {
+    "PARTNER1": {"affiliate": "partner1", "discountLabel": "20% off", "paypalPlanId": PROMO_PAYPAL_PLAN_ID},
+    "PARTNER2": {"affiliate": "partner2", "discountLabel": "20% off", "paypalPlanId": PROMO_PAYPAL_PLAN_ID},
+}
+
+def _promo_details(code: str | None) -> dict | None:
+    normalized = str(code or "").strip().upper()
+    return PROMO_CODES.get(normalized) if normalized else None
+
+def _paypal_plan_id(plan: str) -> str:
+    env_key = "PAYPAL_MONTHLY_PLAN_ID" if plan == "monthly" else "PAYPAL_YEARLY_PLAN_ID"
+    return os.getenv(env_key) or DEFAULT_PAYPAL_PLAN_IDS[plan]
+
+def _paypal_custom_id(user_id: int, plan: str, code: str | None = None, affiliate: str | None = None) -> str:
+    values = [f"uid={user_id}", f"plan={plan}"]
+    if code and affiliate:
+        values.extend((f"code={code}", f"affiliate={affiliate}"))
+    return "|".join(values)
+
+def _parse_paypal_custom_id(value: str | None) -> dict:
+    parsed = {}
+    for item in str(value or "").split("|"):
+        key, separator, content = item.partition("=")
+        if separator:
+            parsed[key] = content
+    return parsed
+
 def _paypal_plan_name(plan_id: str | None) -> str | None:
-    if plan_id and plan_id == os.getenv("PAYPAL_MONTHLY_PLAN_ID"):
+    if plan_id and plan_id == _paypal_plan_id("monthly"):
         return "monthly"
-    if plan_id and plan_id == os.getenv("PAYPAL_YEARLY_PLAN_ID"):
+    if plan_id and plan_id == _paypal_plan_id("yearly"):
         return "yearly"
     return None
 
@@ -345,10 +390,23 @@ async def _paypal_access_token(client: httpx.AsyncClient, base: str, client_id: 
         raise HTTPException(status_code=502, detail="Could not authenticate with PayPal")
     return response.json()["access_token"]
 
+@app.post("/api/billing/promo/validate")
+def validate_billing_promo(payload: PromoCodeRequest, user: User = Depends(get_current_user)):
+    code = payload.code.strip().upper()
+    promo = _promo_details(code)
+    if not promo:
+        raise HTTPException(status_code=400, detail="Promo code is invalid")
+    return {"valid": True, "code": code, "discount_label": promo["discountLabel"]}
+
 @app.post("/api/billing/checkout")
 async def create_checkout(payload: CheckoutRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if payload.plan not in ("monthly", "yearly"):
         raise HTTPException(status_code=400, detail="Choose a valid Pro plan")
+    promo_code = str(payload.promo_code or "").strip().upper() or None
+    promo = _promo_details(promo_code)
+    if promo_code and not promo:
+        raise HTTPException(status_code=400, detail="Promo code is invalid")
+    plan_id = promo["paypalPlanId"] if promo else _paypal_plan_id(payload.plan)
     base, client_id, secret = _paypal_config()
     if user.billing_status in ("pending", "active") and user.paypal_subscription_id:
         # A checkout can be abandoned after PayPal creates its subscription but
@@ -371,19 +429,27 @@ async def create_checkout(payload: CheckoutRequest, user: User = Depends(get_cur
         else:
             existing = existing_response.json()
             existing_status = str(existing.get("status", "")).upper()
+            existing_context = _parse_paypal_custom_id(existing.get("custom_id"))
             if existing_status == "ACTIVE":
-                plan = _paypal_plan_name(existing.get("plan_id"))
+                plan = existing_context.get("plan") or _paypal_plan_name(existing.get("plan_id"))
                 if plan:
                     user.plan = plan
                     user.billing_status = "active"
                     user.plan_expires_at = _subscription_expiry(existing.get("billing_info") or {}, plan)
+                    if existing_context.get("code") in PROMO_CODES:
+                        user.affiliate_code = existing_context["code"]
+                        user.affiliate_partner = PROMO_CODES[existing_context["code"]]["affiliate"]
                     db.commit()
                 raise HTTPException(status_code=409, detail="A PayPal subscription is already active")
             if existing_status in ("CREATED", "APPROVAL_PENDING", "APPROVED"):
-                approval = next((link["href"] for link in existing.get("links", []) if link.get("rel") == "approve"), None)
-                if approval:
-                    return {"approval_url": approval}
-                raise HTTPException(status_code=502, detail="PayPal did not return an approval link for the existing subscription")
+                existing_plan = existing_context.get("plan") or _paypal_plan_name(existing.get("plan_id"))
+                same_checkout = existing_plan == payload.plan and existing_context.get("code") == promo_code
+                if same_checkout:
+                    approval = next((link["href"] for link in existing.get("links", []) if link.get("rel") == "approve"), None)
+                    if approval:
+                        return {"approval_url": approval}
+                    raise HTTPException(status_code=502, detail="PayPal did not return an approval link for the existing subscription")
+                raise HTTPException(status_code=409, detail="An earlier PayPal checkout is still waiting for approval. Cancel or finish it before changing the plan or promo code.")
             if existing_status in ("CANCELLED", "EXPIRED"):
                 user.paypal_subscription_id = None
                 user.billing_status = "free"
@@ -392,10 +458,9 @@ async def create_checkout(payload: CheckoutRequest, user: User = Depends(get_cur
                 db.commit()
             else:
                 raise HTTPException(status_code=409, detail=f"The existing PayPal subscription has status {existing_status or 'unknown'}")
-    plan_id = os.getenv("PAYPAL_MONTHLY_PLAN_ID" if payload.plan == "monthly" else "PAYPAL_YEARLY_PLAN_ID")
     app_url = os.getenv("APP_BASE_URL", "").rstrip("/")
-    if not plan_id or not app_url:
-        raise HTTPException(status_code=503, detail="Set PayPal plan IDs and APP_BASE_URL before accepting subscriptions")
+    if not app_url:
+        raise HTTPException(status_code=503, detail="Set APP_BASE_URL before accepting subscriptions")
     async with httpx.AsyncClient(timeout=20) as client:
         access_token = await _paypal_access_token(client, base, client_id, secret)
         response = await client.post(
@@ -403,7 +468,7 @@ async def create_checkout(payload: CheckoutRequest, user: User = Depends(get_cur
             headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json", "Prefer": "return=representation"},
             json={
                 "plan_id": plan_id,
-                "custom_id": str(user.id),
+                "custom_id": _paypal_custom_id(user.id, payload.plan, promo_code, promo["affiliate"] if promo else None),
                 "application_context": {
                     "brand_name": "TradeLog",
                     "user_action": "SUBSCRIBE_NOW",
@@ -422,7 +487,7 @@ async def create_checkout(payload: CheckoutRequest, user: User = Depends(get_cur
     approval = next((link["href"] for link in result.get("links", []) if link.get("rel") == "approve"), None)
     if not approval:
         raise HTTPException(status_code=502, detail="PayPal did not return an approval link")
-    return {"approval_url": approval}
+    return {"approval_url": approval, "discount_label": promo["discountLabel"] if promo else None}
 
 @app.post("/api/billing/cancel")
 async def cancel_subscription(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -474,11 +539,16 @@ async def paypal_webhook(request: Request, db: Session = Depends(get_db)):
     subscription_id = resource.get("id") or resource.get("billing_agreement_id")
     user = db.query(User).filter(User.paypal_subscription_id == subscription_id).first() if subscription_id else None
     if user:
+        custom = _parse_paypal_custom_id(resource.get("custom_id"))
         if event_type == "BILLING.SUBSCRIPTION.ACTIVATED":
-            user.plan = _paypal_plan_name(resource.get("plan_id")) or "free"
+            user.plan = custom.get("plan") or _paypal_plan_name(resource.get("plan_id")) or "free"
             user.billing_status = "active" if user.plan != "free" else "pending"
             if user.plan != "free":
                 user.plan_expires_at = _subscription_expiry(resource.get("billing_info") or {}, user.plan)
+            promo = _promo_details(custom.get("code"))
+            if promo and custom.get("affiliate") == promo["affiliate"]:
+                user.affiliate_code = custom["code"]
+                user.affiliate_partner = promo["affiliate"]
         elif event_type == "PAYMENT.SALE.COMPLETED":
             # A successful renewal must extend access too. Read the absolute
             # next billing date from PayPal so duplicate webhooks are harmless.
@@ -491,11 +561,16 @@ async def paypal_webhook(request: Request, db: Session = Depends(get_db)):
             if current.is_error:
                 raise HTTPException(status_code=502, detail="Could not refresh PayPal subscription after payment")
             subscription = current.json()
-            plan = _paypal_plan_name(subscription.get("plan_id"))
+            custom = _parse_paypal_custom_id(subscription.get("custom_id"))
+            plan = custom.get("plan") or _paypal_plan_name(subscription.get("plan_id"))
             if plan and subscription.get("status") == "ACTIVE":
                 user.plan = plan
                 user.billing_status = "active"
                 user.plan_expires_at = _subscription_expiry(subscription.get("billing_info") or {}, plan)
+                promo = _promo_details(custom.get("code"))
+                if promo and custom.get("affiliate") == promo["affiliate"]:
+                    user.affiliate_code = custom["code"]
+                    user.affiliate_partner = promo["affiliate"]
         elif event_type in ("BILLING.SUBSCRIPTION.EXPIRED", "BILLING.SUBSCRIPTION.SUSPENDED"):
             user.plan = "free"
             user.billing_status = "expired" if event_type.endswith("EXPIRED") else "suspended"
