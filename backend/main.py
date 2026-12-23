@@ -336,9 +336,10 @@ DEFAULT_PAYPAL_PLAN_IDS = {
     "yearly": "P-06C56625FG224445DNMLQDHA",
 }
 PROMO_PAYPAL_PLAN_ID = os.getenv("PAYPAL_PROMO_PLAN_ID", "P-9PA67930SU892381BNMV2G4A")
+PROMO_PAYPAL_YEARLY_PLAN_ID = os.getenv("PAYPAL_PROMO_YEARLY_PLAN_ID")
 PROMO_CODES = {
-    "PARTNER1": {"affiliate": "partner1", "discountLabel": "20% off", "paypalPlanId": PROMO_PAYPAL_PLAN_ID},
-    "PARTNER2": {"affiliate": "partner2", "discountLabel": "20% off", "paypalPlanId": PROMO_PAYPAL_PLAN_ID},
+    "PARTNER1": {"affiliate": "partner1", "discountLabel": "20% off", "paypalPlanIds": {"monthly": PROMO_PAYPAL_PLAN_ID, "yearly": PROMO_PAYPAL_YEARLY_PLAN_ID}},
+    "PARTNER2": {"affiliate": "partner2", "discountLabel": "20% off", "paypalPlanIds": {"monthly": PROMO_PAYPAL_PLAN_ID, "yearly": PROMO_PAYPAL_YEARLY_PLAN_ID}},
 }
 
 def _promo_details(code: str | None) -> dict | None:
@@ -406,7 +407,9 @@ async def create_checkout(payload: CheckoutRequest, user: User = Depends(get_cur
     promo = _promo_details(promo_code)
     if promo_code and not promo:
         raise HTTPException(status_code=400, detail="Promo code is invalid")
-    plan_id = promo["paypalPlanId"] if promo else _paypal_plan_id(payload.plan)
+    plan_id = promo["paypalPlanIds"].get(payload.plan) if promo else _paypal_plan_id(payload.plan)
+    if promo and not plan_id:
+        raise HTTPException(status_code=503, detail="Set PAYPAL_PROMO_YEARLY_PLAN_ID to the active yearly promo plan in PayPal")
     base, client_id, secret = _paypal_config()
     if user.billing_status in ("pending", "active") and user.paypal_subscription_id:
         # A checkout can be abandoned after PayPal creates its subscription but
