@@ -446,7 +446,11 @@ async def create_checkout(payload: CheckoutRequest, user: User = Depends(get_cur
                 raise HTTPException(status_code=409, detail="A PayPal subscription is already active")
             if existing_status in ("CREATED", "APPROVAL_PENDING", "APPROVED"):
                 existing_plan = existing_context.get("plan") or _paypal_plan_name(existing.get("plan_id"))
-                same_checkout = existing_plan == payload.plan and existing_context.get("code") == promo_code
+                same_checkout = (
+                    existing_plan == payload.plan
+                    and existing_context.get("code") == promo_code
+                    and existing.get("plan_id") == plan_id
+                )
                 if same_checkout:
                     approval = next((link["href"] for link in existing.get("links", []) if link.get("rel") == "approve"), None)
                     if approval:
