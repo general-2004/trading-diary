@@ -22,6 +22,7 @@
             generic: 'Something went wrong. Please try again.', footerTagline: 'A focused journal for reviewing your trades and improving your process.',
             product: 'Product', account: 'Account', getStarted: 'Get started', about: 'About TradeLog', dashboard: 'Dashboard',
             tradeHistory: 'Trade History', analytics: 'Analytics', settings: 'Settings', importCsv: 'Import CSV', plans: 'Plans',
+            privacy: 'Privacy Policy', terms: 'Terms of Use',
             footerNote: 'Your trading journal, organized around your process.', faqTitle: 'Frequently asked questions',
             faq: [
                 ['Is CSV import available on the Free plan?', 'Yes. You can import trades with a CSV file on any plan. Use the template in the Import Trades section to prepare your file.'],
@@ -39,6 +40,7 @@
             generic: 'Что-то пошло не так. Попробуйте ещё раз.', footerTagline: 'Удобный журнал для анализа сделок и улучшения торгового процесса.',
             product: 'Продукт', account: 'Аккаунт', getStarted: 'Начать', about: 'О TradeLog', dashboard: 'Панель',
             tradeHistory: 'История сделок', analytics: 'Аналитика', settings: 'Настройки', importCsv: 'Импорт CSV', plans: 'Тарифы',
+            privacy: 'Политика конфиденциальности', terms: 'Условия использования',
             footerNote: 'Торговый журнал, который помогает держать процесс под контролем.', faqTitle: 'Частые вопросы',
             faq: [
                 ['Импорт CSV доступен на бесплатном тарифе?', 'Да. CSV-файл со сделками можно импортировать на любом тарифе. Шаблон можно скачать в разделе импорта сделок.'],
@@ -384,7 +386,9 @@
             ]),
             makeColumn(copy.account, [
                 { label: copy.settings, href: 'settings.html' },
-                { label: copy.importCsv, href: 'log-new-trade.html#csv-import' }
+                { label: copy.importCsv, href: 'log-new-trade.html#csv-import' },
+                { label: copy.privacy, href: '../privacy.html' },
+                { label: copy.terms, href: '../terms.html' }
             ]),
             makeColumn(copy.getStarted, [
                 { label: copy.plans, plans: true },

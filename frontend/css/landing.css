@@ -123,7 +123,7 @@ h1,h2,h3,p { margin-top:0; }
 .final-cta h2 { max-width:610px; margin-bottom:0; font-size:27px; }
 .landing-footer { display:flex; min-height:86px; align-items:center; justify-content:space-between; gap:22px; border-top:1px solid rgba(255,255,255,.07); }
 .landing-footer > span { color:#74818a; font-size:10px; }
-.landing-footer nav { gap:18px; }
+.landing-footer nav { gap:18px; flex-wrap:wrap; }
 .landing-footer nav a { font-size:10px; }
 
 @media (max-width:900px) {
