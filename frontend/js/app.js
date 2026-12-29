@@ -1262,7 +1262,8 @@ const SETTINGS_TRANSLATIONS = {
         'Demo plan switch only. Payment processing is not connected yet.': 'Смена тарифа пока работает только в демо-режиме. Приём платежей ещё не подключён.',
         'Close': 'Закрыть', 'TradeLog home': 'На главную TradeLog', 'Chart view': 'Вид графика',
         'Pro: account balance history': 'Pro: история баланса аккаунта', '✦ Best win rate': '✦ Лучший винрейт',
-        'Add strategy': 'Добавить стратегию', 'Choose a setup and optionally attach a TradingView screenshot.': 'Выберите стратегию и при желании добавьте скриншот из TradingView.',
+        'Add strategy': 'Добавить стратегию', 'Change strategy': 'Сменить стратегию', 'Remove strategy': 'Удалить стратегию',
+        'Choose a setup and optionally attach a TradingView screenshot.': 'Выберите стратегию и при желании добавьте скриншот из TradingView.',
         'Strategy templates': 'Шаблоны стратегий', 'Breakout': 'Пробой', 'Retest': 'Ретест', 'Liquidity Sweep': 'Снятие ликвидности',
         'Trend Reversal': 'Разворот тренда', 'Support & Resistance': 'Поддержка и сопротивление', 'Add TradingView image': 'Добавить изображение из TradingView',
         'Optional · saved on this device': 'Необязательно · хранится на этом устройстве', 'Remove image': 'Удалить изображение',
@@ -2198,7 +2199,7 @@ function showStrategyOverview(strategyName, tradeKey) {
         overlay.id = 'strategy-overview-overlay';
         overlay.className = 'strategy-overview-overlay';
         overlay.hidden = true;
-        overlay.innerHTML = '<section class="strategy-overview-card" role="dialog" aria-modal="true" aria-labelledby="strategy-overview-title"><button type="button" class="strategy-manager-close" data-close-strategy-overview aria-label="Close">&times;</button><p class="strategy-manager-eyebrow">STRATEGY OVERVIEW</p><h2 id="strategy-overview-title"></h2><div class="strategy-overview-image"></div><div class="strategy-overview-metrics"></div></section>';
+        overlay.innerHTML = '<section class="strategy-overview-card" role="dialog" aria-modal="true" aria-labelledby="strategy-overview-title"><button type="button" class="strategy-manager-close" data-close-strategy-overview aria-label="Close">&times;</button><p class="strategy-manager-eyebrow">STRATEGY OVERVIEW</p><h2 id="strategy-overview-title"></h2><div class="strategy-overview-image"></div><div class="strategy-overview-metrics"></div><div class="strategy-overview-actions"><button type="button" class="strategy-cancel-button" data-overview-edit-strategy>Change strategy</button><button type="button" class="strategy-overview-remove" data-overview-remove-strategy>Remove strategy</button></div></section>';
         document.body.append(overlay);
         overlay.addEventListener('click', (event) => {
             if (event.target.closest('[data-close-strategy-overview]')) hideOverlayElement(overlay);
@@ -2219,6 +2220,17 @@ function showStrategyOverview(strategyName, tradeKey) {
     const total = wins + losses;
 
     overlay.querySelector('#strategy-overview-title').textContent = strategyName;
+    const overviewEdit = overlay.querySelector('[data-overview-edit-strategy]');
+    const overviewRemove = overlay.querySelector('[data-overview-remove-strategy]');
+    const russian = getUserPrefs().language === 'ru';
+    if (overviewEdit) {
+        overviewEdit.dataset.overviewEditStrategy = encodeURIComponent(tradeKey);
+        overviewEdit.textContent = russian ? 'Сменить стратегию' : 'Change strategy';
+    }
+    if (overviewRemove) {
+        overviewRemove.dataset.overviewRemoveStrategy = encodeURIComponent(tradeKey);
+        overviewRemove.textContent = russian ? 'Удалить стратегию' : 'Remove strategy';
+    }
     const imageHost = overlay.querySelector('.strategy-overview-image');
     imageHost.replaceChildren();
     if (selectedTrade?.strategy_image) {
@@ -2366,6 +2378,29 @@ function initStrategyManager() {
             closeStrategyActionsMenu();
             if (action === 'edit' && tradeKey) open(tradeKey, true);
             if (action === 'remove' && tradeKey) {
+                clearStrategyFromTrade(tradeKey).then((cleared) => {
+                    if (cleared === false) {
+                        open(tradeKey, true);
+                        setStatus('Could not remove the strategy. Please try again.', true);
+                    }
+                });
+            }
+            return;
+        }
+        const overviewEdit = event.target.closest('[data-overview-edit-strategy]');
+        if (overviewEdit) {
+            event.preventDefault();
+            const tradeKey = decodeURIComponent(overviewEdit.dataset.overviewEditStrategy || '');
+            hideOverlayElement(document.getElementById('strategy-overview-overlay'));
+            if (tradeKey) open(tradeKey, true);
+            return;
+        }
+        const overviewRemove = event.target.closest('[data-overview-remove-strategy]');
+        if (overviewRemove) {
+            event.preventDefault();
+            const tradeKey = decodeURIComponent(overviewRemove.dataset.overviewRemoveStrategy || '');
+            hideOverlayElement(document.getElementById('strategy-overview-overlay'));
+            if (tradeKey) {
                 clearStrategyFromTrade(tradeKey).then((cleared) => {
                     if (cleared === false) {
                         open(tradeKey, true);
