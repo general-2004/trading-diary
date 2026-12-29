@@ -4322,16 +4322,16 @@ html, body, .dashboard-container, .main { background: #0B0E11; }
 }
 .import-page .block.active-method { padding-right: 38px; }
 .import-page .active-methods-icon {
-    width: 50px;
-    height: 50px;
-    flex-basis: 50px;
+    width: 54px;
+    height: 54px;
+    flex-basis: 54px;
     border-radius: 13px;
-    font-size: 20px;
+    font-size: 22px;
 }
 .import-page .active-method-text { min-width: 0; }
 .import-page #join-with-api-block .active-method-text { flex: 1 1 0; }
-.import-page .active-method-text h2 { font-size: 14px; line-height: 1.25; white-space: nowrap; }
-.import-page .active-method-text p { margin: 5px 0 0; padding: 0; transform: none; font-size: 10px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
+.import-page .active-method-text h2 { font-size: 16px; line-height: 1.25; white-space: nowrap; }
+.import-page .active-method-text p { margin: 6px 0 0; padding: 0; transform: none; font-size: 12px; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; }
 .import-page .method-selected-indicator { top: 12px; right: 12px; width: 22px; height: 22px; }
 .import-page .import-dropzone {
     width: 100%;
@@ -4342,14 +4342,14 @@ html, body, .dashboard-container, .main { background: #0B0E11; }
     text-align: center;
 }
 .import-page .import-dropzone .active-methods-icon {
-    width: 50px;
-    height: 50px;
-    flex-basis: 50px;
-    font-size: 22px;
+    width: 56px;
+    height: 56px;
+    flex-basis: 56px;
+    font-size: 26px;
 }
-.import-page .import-dropzone .active-method-text h2 { font-size: 14px; line-height: 1.35; }
-.import-page .import-dropzone .active-method-text p { margin-top: 5px; font-size: 11px; line-height: 1.4; }
-.import-page .dropzone-caption { font-size: 10px; }
+.import-page .import-dropzone .active-method-text h2 { font-size: 16px; line-height: 1.35; }
+.import-page .import-dropzone .active-method-text p { margin-top: 6px; font-size: 13px; line-height: 1.45; }
+.import-page .dropzone-caption { font-size: 11px; }
 .import-page .import-sidebar-card {
     box-sizing: border-box;
     width: 100%;
