@@ -1272,6 +1272,7 @@ const SETTINGS_TRANSLATIONS = {
         'My Binance account': 'Мой аккаунт Binance', 'Enter your API key': 'Введите API-ключ', 'Enter your API secret': 'Введите секретный ключ API',
         'API Key': 'API-ключ', 'API Secret': 'Секретный ключ API', 'Read-only access only': 'Только доступ для чтения',
         'Enable read permissions. Keep trading and withdrawals disabled.': 'Включите права на чтение. Не включайте торговлю и вывод средств.',
+        'Use read-only permissions only. TradeLog only reads exchange data; it does not need trading or withdrawal access.': 'Используйте только права на чтение. TradeLog только получает данные биржи; права на торговлю и вывод средств ему не нужны.',
         'How to create an API key >': 'Как создать API-ключ >',
         'Open, "your exchange name" api → Create an API key → Create API(new key). Select read-only access and disable trading and withdrawals.': 'Откройте раздел API вашей биржи → создайте новый API-ключ. Выберите права только на чтение и отключите торговлю и вывод средств.',
         'Credentials are sent to the TradeLog server for this sync and are not saved. Use read-only permissions; keep trading and withdrawals disabled.': 'Данные передаются на сервер TradeLog только для синхронизации и не сохраняются. Используйте права только на чтение, отключив торговлю и вывод средств.',

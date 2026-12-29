@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b0e11">
+    <meta name="description" content="Explore a sample TradeLog trading journal, performance chart, and analytics without creating an account.">
+    <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+    <link rel="stylesheet" href="css/landing.css?v=public-demo-20261226-1">
+    <link rel="stylesheet" href="css/demo.css?v=public-demo-20261226-1">
+    <title>TradeLog Live Demo — Trading Journal</title>
+</head>
+<body>
+    <header class="landing-nav demo-nav">
+        <a class="landing-brand" href="about.html" aria-label="TradeLog home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Trade<span>Log</span></span></a>
+        <nav aria-label="Main navigation"><a href="about.html">About</a><a class="nav-cta" href="pages/index.html">Create free account</a></nav>
+    </header>
+    <main class="demo-main">
+        <section class="demo-heading">
+            <div><span class="eyebrow"><i></i> PUBLIC DEMO · SAMPLE DATA</span><h1>See your trading clearly.</h1><p>Explore a sample journal, performance chart, and strategy breakdown. No account or exchange connection needed.</p></div>
+            <a class="button-primary" href="pages/index.html">Start your journal <span aria-hidden="true">→</span></a>
+        </section>
+        <section class="demo-stats" aria-label="Sample trading statistics">
+            <article class="demo-card demo-stat"><span>Total PnL</span><strong class="demo-positive">+$2,486.40</strong><small>Sample period · 30 days</small></article>
+            <article class="demo-card demo-stat"><span>Win rate</span><strong>68.4%</strong><small>28 wins · 13 losses</small></article>
+            <article class="demo-card demo-stat"><span>Profit factor</span><strong>2.14</strong><small>Gross profit / gross loss</small></article>
+            <article class="demo-card demo-stat"><span>Total trades</span><strong>41</strong><small>Across 5 strategies</small></article>
+        </section>
+        <section class="demo-grid">
+            <article class="demo-card demo-performance">
+                <div class="demo-card-heading"><div><span class="demo-eyebrow">PERFORMANCE</span><h2>Cumulative PnL</h2></div><span class="demo-pnl-badge">+$2,486.40</span></div>
+                <div class="demo-chart" role="img" aria-label="Illustrative cumulative profit chart with rising and falling periods">
+                    <div class="demo-y-labels"><span>$2.5k</span><span>$2.0k</span><span>$1.5k</span><span>$1.0k</span><span>$500</span><span>$0</span></div>
+                    <svg viewBox="0 0 760 300" preserveAspectRatio="none" aria-hidden="true">
+                        <path class="demo-grid-lines" d="M0 22H760M0 72H760M0 122H760M0 172H760M0 222H760M0 272H760"/>
+                        <path class="demo-area" d="M0 260 C45 249 49 239 87 244 S126 218 162 225 S204 204 236 210 S275 176 313 187 S352 149 388 160 S431 133 462 143 S500 111 537 119 S578 86 611 98 S653 59 685 72 S726 40 760 30 L760 285 L0 285Z"/>
+                        <path class="demo-line demo-line-green" d="M0 260 C45 249 49 239 87 244 S126 218 162 225 S204 204 236 210 S275 176 313 187 S352 149 388 160"/>
+                        <path class="demo-line demo-line-red" d="M388 160 C406 151 419 143 431 133"/>
+                        <path class="demo-line demo-line-green" d="M431 133 C443 136 451 141 462 143 S500 111 537 119 S578 86 611 98 S653 59 685 72 S726 40 760 30"/>
+                    </svg>
+                </div>
+                <div class="demo-x-labels"><span>Dec 1</span><span>Dec 7</span><span>Dec 13</span><span>Dec 19</span><span>Dec 26</span><span>Today</span></div>
+            </article>
+            <article class="demo-card demo-strategies">
+                <div class="demo-card-heading"><div><span class="demo-eyebrow">STRATEGY PERFORMANCE</span><h2>Win / loss by setup</h2></div></div>
+                <div class="demo-strategy-row"><span>SMC</span><small>14 trades</small><div class="demo-bar"><i style="width:71%"></i></div><strong>71%</strong></div>
+                <div class="demo-strategy-row"><span>Liquidity sweep</span><small>11 trades</small><div class="demo-bar"><i style="width:73%"></i></div><strong>73%</strong></div>
+                <div class="demo-strategy-row"><span>FVG</span><small>9 trades</small><div class="demo-bar"><i style="width:67%"></i></div><strong>67%</strong></div>
+                <div class="demo-strategy-row"><span>Breakout</span><small>7 trades</small><div class="demo-bar"><i style="width:57%"></i></div><strong>57%</strong></div>
+                <div class="demo-best"><span>✦ Best win rate</span><strong>Liquidity sweep · 73%</strong></div>
+            </article>
+        </section>
+        <section class="demo-card demo-trades">
+            <div class="demo-card-heading"><div><span class="demo-eyebrow">TRADING JOURNAL</span><h2>Recent trades</h2></div><span class="demo-sample-pill">Illustrative sample</span></div>
+            <div class="demo-table-scroll"><table><thead><tr><th>Date</th><th>Asset</th><th>Side</th><th>Entry</th><th>Exit</th><th>Net PnL</th><th>Setup</th></tr></thead><tbody>
+                <tr><td>Dec 26, 14:20</td><td><b>BTCUSDT</b><small>Perpetual</small></td><td><span class="demo-side demo-long">LONG</span></td><td>$42,180</td><td>$42,940</td><td class="demo-positive">+$38.00</td><td>SMC</td></tr>
+                <tr><td>Dec 25, 10:45</td><td><b>ETHUSDT</b><small>Perpetual</small></td><td><span class="demo-side demo-short">SHORT</span></td><td>$2,245</td><td>$2,198</td><td class="demo-positive">+$24.50</td><td>Liquidity sweep</td></tr>
+                <tr><td>Dec 24, 16:10</td><td><b>SOLUSDT</b><small>Perpetual</small></td><td><span class="demo-side demo-long">LONG</span></td><td>$188.40</td><td>$185.90</td><td class="demo-negative">−$12.50</td><td>FVG</td></tr>
+                <tr><td>Dec 23, 09:30</td><td><b>BTCUSDT</b><small>Perpetual</small></td><td><span class="demo-side demo-short">SHORT</span></td><td>$43,020</td><td>$42,710</td><td class="demo-positive">+$31.00</td><td>Breakout</td></tr>
+            </tbody></table></div>
+        </section>
+        <section class="demo-safety"><span class="demo-safety-icon">✓</span><div><strong>Exchange connections are read-only</strong><p>When you connect an exchange, use an API key with read permissions only. Keep trading and withdrawals disabled. TradeLog does not need those permissions.</p></div></section>
+        <section class="demo-end"><h2>Ready to review your own trades?</h2><p>Import a CSV or start a manual journal for free.</p><a class="button-primary" href="pages/index.html">Create a free account <span aria-hidden="true">→</span></a></section>
+    </main>
+    <footer class="landing-footer demo-footer"><a class="landing-brand" href="about.html"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Trade<span>Log</span></span></a><nav aria-label="Footer navigation"><a href="about.html">About</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Use</a><a href="mailto:tradelogdiary@gmail.com">Feedback</a></nav></footer>
+</body>
+</html>
