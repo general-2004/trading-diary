@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+
 @view-transition {
   navigation: auto;
 }
@@ -5041,4 +5043,134 @@ a:hover,
     font-family: Inter, Arial, sans-serif;
     font-size: 9px;
     letter-spacing: .2px;
+}
+
+/* Public demo visual language: quiet surfaces, precise borders, restrained accents. */
+:root {
+    --bg-main: #0b0e11;
+    --bg-nav: #0d1216;
+    --bg-card: #11171b;
+    --bg-card-raised: #141b20;
+    --bg-input: #0c1216;
+    --border-subtle: #263039;
+    --border-strong: #303a42;
+    --text-main: #edf3f4;
+    --text-muted: #91a0a9;
+    --text-soft: #74828a;
+    --color-success: #5ce1a6;
+    --color-brand: #5ce1a6;
+    --surface-glow: none;
+}
+
+body {
+    font-family: 'DM Sans', Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.main h1,
+.main h2,
+.main h3 {
+    font-family: Manrope, 'DM Sans', sans-serif;
+    letter-spacing: -.035em;
+}
+
+.navigation {
+    background: #0d1216;
+    border-right-color: #242d33;
+}
+
+.main {
+    background: transparent;
+}
+
+.data-block,
+.stat-block,
+.chart,
+.strategy-card,
+.recent-trades,
+.current-trades-panel,
+.analitics-block-wide,
+.analitics-block,
+.best-performance,
+.profile,
+.preferences,
+.integrations,
+.import-sidebar-card,
+.block,
+.import-dropzone,
+.trading-filtration,
+.trade-stats-container {
+    border: 1px solid #263039 !important;
+    border-radius: 15px !important;
+    background-color: #0f1418 !important;
+    background-image: linear-gradient(145deg, #12191e 0%, #0e1317 75%) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.025) !important;
+    transition: border-color .18s ease, background-color .18s ease !important;
+}
+
+.data-block:hover,
+.stat-block:hover,
+.chart:hover,
+.strategy-card:hover,
+.recent-trades:hover,
+.current-trades-panel:hover,
+.analitics-block-wide:hover,
+.analitics-block:hover,
+.best-performance:hover,
+.profile:hover,
+.preferences:hover,
+.integrations:hover,
+.import-sidebar-card:hover,
+.block:hover,
+.import-dropzone:hover {
+    border-color: #303a42 !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.035) !important;
+    transform: none !important;
+}
+
+.middle-data > .strategy > .strategy-card,
+.middle-data > .strategy > .strategy-card:hover {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.data-block h2,
+.stat-block h2 {
+    font-family: Manrope, 'DM Sans', sans-serif;
+    letter-spacing: -.045em;
+}
+
+.main button,
+.main a,
+.site-footer a,
+.site-footer button {
+    box-shadow: none;
+}
+
+.main button:hover,
+.main a:hover {
+    box-shadow: none;
+}
+
+.site-footer {
+    border-top-color: #242d33;
+}
+
+@media (max-width: 900px) {
+    .data-block,
+    .stat-block,
+    .chart,
+    .strategy-card,
+    .recent-trades,
+    .current-trades-panel,
+    .analitics-block-wide,
+    .analitics-block,
+    .profile,
+    .preferences,
+    .integrations,
+    .block,
+    .import-dropzone {
+        border-radius: 13px !important;
+    }
 }
