@@ -4072,11 +4072,10 @@ function renderDashboardPnlChart(trades) {
                             label: context => {
                                 const candle = candles[context.dataIndex];
                                 if (!candle) return '';
+                                const isPositive = candle.close >= candle.open;
                                 return [
                                     `Open  ${formatMoneyByCurrency(candle.open, currency)}`,
-                                    `High  ${formatMoneyByCurrency(candle.high, currency)}`,
-                                    `Low   ${formatMoneyByCurrency(candle.low, currency)}`,
-                                    `Close ${formatMoneyByCurrency(candle.close, currency)}`
+                                    `${isPositive ? 'High' : 'Low'}   ${formatMoneyByCurrency(isPositive ? candle.high : candle.low, currency)}`
                                 ];
                             }
                         }
