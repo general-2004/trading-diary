@@ -4948,7 +4948,10 @@ a:hover,
 .middle-data > .strategy .setup-label { min-width: 0; gap: 8px; }
 .middle-data > .strategy .setup-name { color: #edf3f4; font-size: 13px; }
 .middle-data > .strategy .setup-trades { color: #91a0a9; font-size: 11px; }
-.middle-data > .strategy .setup-bar-track { height: 8px; background-color: #222b31; }
+.middle-data > .strategy .setup-bar-track { height: 8px; background: rgba(255,255,255,.08); }
+.middle-data > .strategy .setup-bar-track.has-data {
+    background: linear-gradient(90deg, #3fbf91 0%, #5ce1a6 var(--win-pct), rgba(255,255,255,.08) var(--win-pct), rgba(255,255,255,.08) 100%);
+}
 .middle-data > .strategy .setup-wr { font-size: 12px; font-weight: 700; }
 .middle-data > .strategy .best-setup-banner {
     border-color: rgba(92,225,166,.16);

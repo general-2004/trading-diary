@@ -4099,9 +4099,10 @@ function renderDashboardPnlChart(trades) {
                     data: intraday ? series : values.map((y, x) => ({ x, y })),
                     borderColor: color,
                     segment: { borderColor: cumulativeTrendSegmentColor },
-                    borderWidth: 2.5,
-                    tension: .42,
-                    fill: false,
+                    borderWidth: 3,
+                    tension: .34,
+                    fill: true,
+                    backgroundColor: 'rgba(92,225,166,.045)',
                     pointRadius: intraday ? (series.length === 1 ? 4 : 2) : 0,
                     pointHoverRadius: 5,
                     pointBackgroundColor: intraday ? series.map(point => point.pnl >= 0 ? chartTheme.up : chartTheme.down) : '#0b111e',
@@ -4126,7 +4127,7 @@ function renderDashboardPnlChart(trades) {
                 },
                 scales: {
                     x: getTradePnlChartXAxis(timezone, labels, chartTheme.axis),
-                    y: { grid: { color: chartTheme.grid }, ticks: { color: chartTheme.axis } }
+                    y: { grid: { color: 'rgba(255,255,255,.075)', borderDash: [3, 5] }, ticks: { color: chartTheme.axis } }
                 }
             },
             plugins: [cumulativePnlCandlestickPlugin]
