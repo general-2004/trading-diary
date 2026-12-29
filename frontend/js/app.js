@@ -4024,6 +4024,7 @@ function formatCompactChartMoney(value, currency) {
     const sign = converted < 0 ? '-' : '';
     const unit = config.code === 'USDT' ? ' USDT' : config.symbol;
     const compact = amount => new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(amount);
+    if (abs === 0) return config.code === 'USDT' ? '0 USDT' : `${config.symbol}0`;
     if (abs >= 1000000) return `${sign}${unit}${compact(abs / 1000000)}m`;
     if (abs >= 1000) return `${sign}${unit}${compact(abs / 1000)}k`;
     return formatMoneyByCurrency(converted / (config.rate || 1), currency);
