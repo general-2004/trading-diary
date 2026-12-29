@@ -4019,13 +4019,14 @@ function buildCumulativePnlSeries(trades, rate) {
 
 function formatCompactChartMoney(value, currency) {
     const config = CURRENCY_RATES[currency] || CURRENCY_RATES.USD;
-    const converted = Number(value) * config.rate;
+    const converted = Number(value) || 0;
     const abs = Math.abs(converted);
     const sign = converted < 0 ? '-' : '';
     const unit = config.code === 'USDT' ? ' USDT' : config.symbol;
-    if (abs >= 1000000) return `${sign}${unit}${(abs / 1000000).toFixed(1)}m`;
-    if (abs >= 1000) return `${sign}${unit}${(abs / 1000).toFixed(abs >= 10000 ? 0 : 1)}k`;
-    return formatMoneyByCurrency(value, currency);
+    const compact = amount => new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(amount);
+    if (abs >= 1000000) return `${sign}${unit}${compact(abs / 1000000)}m`;
+    if (abs >= 1000) return `${sign}${unit}${compact(abs / 1000)}k`;
+    return formatMoneyByCurrency(converted / (config.rate || 1), currency);
 }
 
 function renderDashboardPnlChart(trades) {
@@ -4126,7 +4127,7 @@ function renderDashboardPnlChart(trades) {
                 },
                 scales: {
                     x: getTradePnlChartXAxis(timezone, labels, chartTheme.axis),
-                    y: { grid: { color: 'rgba(255,255,255,.075)', borderDash: [3, 5] }, ticks: { color: chartTheme.axis } }
+                    y: { grid: { color: 'rgba(255,255,255,.075)', borderDash: [3, 5] }, ticks: { color: chartTheme.axis, callback: value => formatCompactChartMoney(value, currency) } }
                 }
             },
             plugins: [cumulativePnlCandlestickPlugin]
