@@ -1855,10 +1855,8 @@ function renderStrategyPerformance(setups) {
 
         return `
             <div class="setup-row">
-                <div class="setup-label">
-                    <div class="setup-name" title="${item.name}">${item.name}</div>
-                    <div class="setup-trades">${formatTradeCount(total)}</div>
-                </div>
+                <div class="setup-name" title="${item.name}">${item.name}</div>
+                <div class="setup-trades">${formatTradeCount(total)}</div>
                 <div class="setup-bar-track${total > 0 ? ' has-data' : ''}" style="--win-pct:${winPct}%"></div>
                 <div class="setup-wr ${winRate === 50 ? 'is-neutral' : winRate < 50 ? 'is-negative' : 'is-positive'}">${winRate}%</div>
             </div>

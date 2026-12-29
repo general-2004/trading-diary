@@ -4942,12 +4942,11 @@ a:hover,
 .middle-data > .strategy .legend-item { color: #91a0a9; font-size: 12px; }
 .middle-data > .strategy .setup-list { gap: 12px; }
 .middle-data > .strategy .setup-row {
-    grid-template-columns: minmax(0, 1.35fr) minmax(90px, 2.2fr) 44px;
+    grid-template-columns: minmax(80px, 1fr) auto minmax(70px, .9fr) 35px;
     gap: 10px;
 }
-.middle-data > .strategy .setup-label { min-width: 0; gap: 8px; }
-.middle-data > .strategy .setup-name { color: #edf3f4; font-size: 13px; }
-.middle-data > .strategy .setup-trades { color: #91a0a9; font-size: 11px; }
+.middle-data > .strategy .setup-name { min-width: 0; color: #dce5e8; font-size: 12px; font-weight: 650; }
+.middle-data > .strategy .setup-trades { color: #82909a; font-size: 10px; white-space: nowrap; }
 .middle-data > .strategy .setup-bar-track { height: 8px; background: rgba(255,255,255,.08); }
 .middle-data > .strategy .setup-bar-track.has-data {
     background: linear-gradient(90deg, #3fbf91 0%, #5ce1a6 var(--win-pct), rgba(255,255,255,.08) var(--win-pct), rgba(255,255,255,.08) 100%);
@@ -4964,15 +4963,14 @@ a:hover,
 
 @media (max-width: 600px) {
     .middle-data > .strategy .setup-row {
-        grid-template-columns: minmax(0, 1.2fr) minmax(100px, 1.8fr) 42px;
-        gap: 8px;
+        grid-template-columns: minmax(65px, 1fr) auto minmax(55px, .9fr) 34px;
+        gap: 7px;
     }
-    .middle-data > .strategy .setup-label { flex-direction: column; align-items: flex-start; gap: 1px; }
 }
 @media (max-width: 380px) {
     .middle-data > .strategy .setup-row {
-        grid-template-columns: minmax(0, 1fr) minmax(96px, 1.7fr) 40px;
-        gap: 7px;
+        grid-template-columns: minmax(55px, 1fr) auto minmax(48px, .85fr) 31px;
+        gap: 6px;
     }
 }
 
