@@ -3955,7 +3955,11 @@ function renderDashboardMetrics(trades, allTrades, rangeKey) {
     const previous = summarizePeriodTrades(previousTrades);
     const { currency } = getUserPrefs();
     const pnlEl = document.getElementById('total-pnl');
-    if (pnlEl) { pnlEl.textContent = formatMoneyByCurrency(current.pnl, currency); pnlEl.style.color = current.pnl < 0 ? '#f87171' : '#f3f4f6'; }
+    if (pnlEl) {
+        const sign = current.pnl > 0 ? '+' : current.pnl < 0 ? '−' : '';
+        pnlEl.textContent = `${sign}${formatMoneyByCurrency(Math.abs(current.pnl), currency)}`;
+        pnlEl.style.color = current.pnl > 0 ? '#5CE1A6' : current.pnl < 0 ? '#f87171' : '#edf3f4';
+    }
     const wallet = document.querySelector('.fi-br-wallet');
     if (wallet) { wallet.style.color = current.pnl < 0 ? '#f87171' : current.pnl > 0 ? '#5CE1A6' : '#9ca3af'; wallet.style.backgroundColor = current.pnl < 0 ? 'rgba(248,113,113,.16)' : 'rgba(92,225,166,.14)'; }
     const put = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
@@ -5260,7 +5264,8 @@ document.addEventListener('click', (event) => {
             if (el) el.textContent = val;
         };
 
-        setTxt('total-pnl', fmtNum(totalPnl));
+        const pnlSign = totalPnl > 0 ? '+' : totalPnl < 0 ? '−' : '';
+        setTxt('total-pnl', `${pnlSign}${formatMoneyByCurrency(Math.abs(totalPnl), getUserPrefs().currency)}`);
         setTxt('win-rate', `${winRate}%`);
         setTxt('profit-factor', pf);
         setTxt('total-trades', String(total));
@@ -5276,7 +5281,7 @@ document.addEventListener('click', (event) => {
         setChangeLabel('pf-sub', periodChange(currentComparison.profitFactor, previousComparison.profitFactor));
         setChangeLabel('trades-sub', periodChange(currentComparison.count, previousComparison.count));
         const pnlEl = document.getElementById('total-pnl');
-        if (pnlEl) pnlEl.style.color = totalPnl < 0 ? '#f87171' : '#f3f4f6';
+        if (pnlEl) pnlEl.style.color = totalPnl > 0 ? '#5CE1A6' : totalPnl < 0 ? '#f87171' : '#edf3f4';
         const wallet = document.querySelector('.fi-br-wallet');
         if (wallet) {
             wallet.style.color = totalPnl < 0 ? '#f87171' : totalPnl > 0 ? '#5CE1A6' : '#9ca3af';

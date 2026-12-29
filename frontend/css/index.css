@@ -4922,6 +4922,57 @@ a:hover,
     .trade-advanced-filters { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* Dashboard strategy card: clearer labels and a wider win/loss readout. */
+.middle-data > .strategy {
+    border-color: #263039;
+    background: linear-gradient(145deg, #12191e 0%, #0e1317 75%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+}
+.middle-data > .strategy .strategy-eyebrow {
+    color: #74828a;
+    font-size: 11px;
+    letter-spacing: 1.2px;
+}
+.middle-data > .strategy .strategy-title {
+    color: #edf3f4;
+    font-size: 19px;
+    letter-spacing: -.035em;
+}
+.middle-data > .strategy .strategy-legend { gap: 14px; }
+.middle-data > .strategy .legend-item { color: #91a0a9; font-size: 12px; }
+.middle-data > .strategy .setup-list { gap: 12px; }
+.middle-data > .strategy .setup-row {
+    grid-template-columns: minmax(0, 1.35fr) minmax(90px, 2.2fr) 44px;
+    gap: 10px;
+}
+.middle-data > .strategy .setup-label { min-width: 0; gap: 8px; }
+.middle-data > .strategy .setup-name { color: #edf3f4; font-size: 13px; }
+.middle-data > .strategy .setup-trades { color: #91a0a9; font-size: 11px; }
+.middle-data > .strategy .setup-bar-track { height: 8px; background-color: #222b31; }
+.middle-data > .strategy .setup-wr { font-size: 12px; font-weight: 700; }
+.middle-data > .strategy .best-setup-banner {
+    border-color: rgba(92,225,166,.16);
+    border-radius: 10px;
+    background: rgba(92,225,166,.06);
+    padding: 11px 13px;
+}
+.middle-data > .strategy .best-setup-left,
+.middle-data > .strategy .best-setup-meta { font-size: 11px; }
+
+@media (max-width: 600px) {
+    .middle-data > .strategy .setup-row {
+        grid-template-columns: minmax(0, 1.2fr) minmax(100px, 1.8fr) 42px;
+        gap: 8px;
+    }
+    .middle-data > .strategy .setup-label { flex-direction: column; align-items: flex-start; gap: 1px; }
+}
+@media (max-width: 380px) {
+    .middle-data > .strategy .setup-row {
+        grid-template-columns: minmax(0, 1fr) minmax(96px, 1.7fr) 40px;
+        gap: 7px;
+    }
+}
+
 @media (max-width: 600px) {
     .navigation { overflow: visible !important; }
     .navigation > .user > .user-initials { display: grid !important; width: 32px; height: 32px; }
