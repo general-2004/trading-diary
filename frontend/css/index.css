@@ -4217,8 +4217,8 @@ html, body, .dashboard-container, .main { background: #0B0E11; }
     row-gap: 0;
 }
 .analitics-block .win-loss-legend > div { display: flex; flex-direction: row; align-items: baseline; gap: 6px; white-space: nowrap; }
-.analitics-block .win-loss-legend span { font-size: 11px; }
-.analitics-block .win-loss-legend strong { font-size: 12px; }
+.analitics-block .win-loss-legend span { font-size: 14px; }
+.analitics-block .win-loss-legend strong { font-size: 16px; }
 
 @media (max-width: 700px) {
     .analitics-block #win-loss-donut { --size: 160px; }
