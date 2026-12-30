@@ -5090,9 +5090,9 @@ a:hover,
 }
 
 .analitics-block-wide.is-pro-locked .balance-preview-chart {
-    inset: 9% 8%;
-    width: 84%;
-    height: 82%;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     opacity: .58;
     filter: blur(4px);
 }
