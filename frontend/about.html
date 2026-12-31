@@ -7,11 +7,28 @@
     <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
     <meta name="description" content="TradeLog is a focused trading journal for importing trades, syncing positions, and understanding performance.">
     <title>About TradeLog — Trading Journal</title>
-    <link rel="stylesheet" href="css/landing.css?v=landing-cards-8">
-    <script src="js/landing-effects.js?v=5" defer></script>
+    <link rel="stylesheet" href="css/landing.css?v=landing-ticker-9">
+    <script src="js/landing-effects.js?v=6" defer></script>
 </head>
 <body class="landing-page">
     <div class="landing-pointer-light" aria-hidden="true"></div>
+    <section class="market-ticker" aria-label="Sample market prices">
+        <div class="ticker-label"><span class="ticker-status"></span> Market <small>Sample</small></div>
+        <div class="ticker-viewport">
+            <div class="ticker-track">
+                <div class="ticker-group">
+                    <div class="ticker-item"><img src="img/coins/btc.svg" alt=""><div><b>BTC / USD</b><span>$92,840 <em>+2.14%</em></span></div></div>
+                    <div class="ticker-item"><img src="img/coins/eth.svg" alt=""><div><b>ETH / USD</b><span>$3,352.70 <em>+1.38%</em></span></div></div>
+                    <div class="ticker-item"><img src="img/coins/sol.svg" alt=""><div><b>SOL / USD</b><span>$148.62 <em>+3.21%</em></span></div></div>
+                    <div class="ticker-item"><img src="img/coins/bnb.svg" alt=""><div><b>BNB / USD</b><span>$608.40 <em class="negative">−0.72%</em></span></div></div>
+                    <div class="ticker-item"><img src="img/coins/xrp.svg" alt=""><div><b>XRP / USD</b><span>$2.18 <em>+0.94%</em></span></div></div>
+                    <div class="ticker-item"><img src="img/coins/ada.svg" alt=""><div><b>ADA / USD</b><span>$0.87 <em class="negative">−1.12%</em></span></div></div>
+                    <div class="ticker-item"><img src="img/coins/doge.svg" alt=""><div><b>DOGE / USD</b><span>$0.19 <em>+2.06%</em></span></div></div>
+                </div>
+            </div>
+        </div>
+        <button class="ticker-pause" type="button" aria-label="Pause market ticker" aria-pressed="false">Ⅱ</button>
+    </section>
     <header class="landing-nav">
         <a class="landing-brand" href="about.html" aria-label="TradeLog home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Trade<span>Log</span></span></a>
         <nav aria-label="Main navigation">

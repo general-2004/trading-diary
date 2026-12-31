@@ -5,6 +5,36 @@
 html { scroll-behavior:smooth; scroll-padding-top:80px; }
 body { margin:0; background:var(--bg); color:var(--text); font-family:var(--font-body); -webkit-font-smoothing:antialiased; }
 .landing-page { isolation:isolate; }
+.market-ticker {
+    display:flex; align-items:center; height:58px; overflow:hidden;
+    background:linear-gradient(100deg,#111b1b,#101619 55%,#111b1b);
+    border-bottom:1px solid #27352f; color:var(--text);
+}
+.ticker-label {
+    position:relative; z-index:1; flex:none; display:flex; align-items:center; gap:7px;
+    padding:0 18px; font-size:12px; font-weight:750; border-right:1px solid #29352f;
+}
+.ticker-label small { color:#84958e; font-size:9px; font-weight:500; }
+.ticker-status { width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 10px #5ce1a677; }
+.ticker-viewport { flex:1; min-width:0; overflow:hidden; mask-image:linear-gradient(to right,transparent,#000 16px,#000 calc(100% - 16px),transparent); }
+.ticker-track, .ticker-group { display:flex; width:max-content; }
+.ticker-group { min-width:100vw; justify-content:space-around; }
+.ticker-track { animation:ticker-scroll 42s linear infinite; }
+.ticker-item { display:flex; align-items:center; gap:9px; padding:0 18px; border-right:1px solid #26302e; white-space:nowrap; }
+.ticker-item img { width:23px; height:23px; opacity:.9; }
+.ticker-item div { display:grid; gap:3px; }
+.ticker-item b { font-size:11px; letter-spacing:.2px; }
+.ticker-item span { font-size:11px; color:#a6b5b0; }
+.ticker-item em { margin-left:4px; color:var(--green); font-style:normal; font-weight:700; }
+.ticker-item em.negative { color:#f27880; }
+.ticker-pause { flex:none; margin:0 10px; padding:5px 8px; border:1px solid #304039; border-radius:7px; background:#17231e; color:#a9bcb2; cursor:pointer; }
+.market-ticker:hover .ticker-track, .market-ticker:focus-within .ticker-track, .market-ticker.is-paused .ticker-track { animation-play-state:paused; }
+@keyframes ticker-scroll { to { transform:translateX(-50%); } }
+@media (prefers-reduced-motion:reduce) {
+    .ticker-track { animation:none; }
+    .ticker-viewport { overflow-x:auto; mask-image:none; }
+    .ticker-pause { display:none; }
+}
 .landing-page::before, .landing-page::after { content:""; position:fixed; inset:0 0 auto; height:min(900px,100vh); pointer-events:none; z-index:-1; }
 .landing-page::before, .landing-page::after { background:url('../img/brand-pattern.svg?v=3') repeat; }
 .landing-page::before { opacity:.12; mask-image:linear-gradient(#000 60%,transparent); }

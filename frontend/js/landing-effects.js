@@ -1,4 +1,20 @@
 (() => {
+    const ticker = document.querySelector('.market-ticker');
+    if (!ticker) return;
+    const group = ticker.querySelector('.ticker-group');
+    const copy = group.cloneNode(true);
+    copy.setAttribute('aria-hidden', 'true');
+    ticker.querySelector('.ticker-track').appendChild(copy);
+    const button = ticker.querySelector('.ticker-pause');
+    button.addEventListener('click', () => {
+        const paused = ticker.classList.toggle('is-paused');
+        button.setAttribute('aria-pressed', String(paused));
+        button.setAttribute('aria-label', paused ? 'Play market ticker' : 'Pause market ticker');
+        button.textContent = paused ? '▶' : 'Ⅱ';
+    });
+})();
+
+(() => {
     if (!window.matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)').matches) return;
     document.querySelectorAll('.feature-card, .plan-card, .landing-faq-grid details, .sync-section, .final-cta').forEach((card) => {
         card.addEventListener('pointermove', (event) => {
