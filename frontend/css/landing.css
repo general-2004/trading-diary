@@ -49,6 +49,17 @@ body { margin:0; background:var(--bg); color:var(--text); font-family:var(--font
     .landing-page::after { animation:none; }
     .landing-pointer-light { display:none; }
 }
+@media (prefers-reduced-motion:no-preference) {
+    .scroll-reveal {
+        opacity:0;
+        translate:0 22px;
+        transition:opacity .65s ease var(--reveal-delay,0ms),translate .65s cubic-bezier(.2,.7,.2,1) var(--reveal-delay,0ms);
+    }
+    .scroll-reveal.is-revealed, .scroll-reveal:focus-within {
+        opacity:1;
+        translate:0 0;
+    }
+}
 a { color:inherit; }
 .landing-nav, main, .landing-footer { width:min(1160px,calc(100% - 48px)); margin-inline:auto; }
 .landing-nav { height:82px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,.07); }
