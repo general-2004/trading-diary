@@ -4173,6 +4173,7 @@ html, body, .dashboard-container, .main { background: #0B0E11; }
 .trade-calendar-header button svg { display: block; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .trade-calendar-header button:hover { border-color: #d5dde2; background: #0e1216; color: #f3f6f7; box-shadow: none; }
 .trade-calendar-header button:focus-visible { outline: 1px solid #d5dde2; outline-offset: 2px; box-shadow: none; }
+.trade-calendar-header button:disabled { opacity: .35; cursor: default; }
 .trade-calendar-weekdays, .trade-calendar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
 .trade-calendar-weekdays { margin-bottom: 4px; }
 .trade-calendar-weekdays span { padding: 5px 0; color: #75828c; text-align: center; font-size: 10px; font-weight: 600; }

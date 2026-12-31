@@ -2888,6 +2888,8 @@ function initHeaderControls(onRangeChange) {
         if (!calPopover) return;
         const year = calendarMonth.getFullYear();
         const month = calendarMonth.getMonth();
+        const today = new Date();
+        const atCurrentMonth = year * 12 + month >= today.getFullYear() * 12 + today.getMonth();
         const russian = getUserPrefs().language === 'ru';
         const locale = russian ? 'ru-RU' : 'en-GB';
         const monthName = new Intl.DateTimeFormat(locale, { month: 'long' }).format(calendarMonth);
@@ -2939,7 +2941,7 @@ function initHeaderControls(onRangeChange) {
             <div class="trade-calendar">
                 <div class="trade-calendar-preview">
                     <div class="trade-calendar-content">
-                        <div class="trade-calendar-header"><button type="button" data-month-step="-1" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 18-6-6 6-6"/></svg></button><strong>${monthName} <span>${year}</span></strong><button type="button" data-month-step="1" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 18 6-6-6-6"/></svg></button></div>
+                        <div class="trade-calendar-header"><button type="button" data-month-step="-1" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 18-6-6 6-6"/></svg></button><strong>${monthName} <span>${year}</span></strong><button type="button" data-month-step="1" aria-label="Next month" ${atCurrentMonth ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 18 6-6-6-6"/></svg></button></div>
                         <div class="trade-calendar-weekdays">${weekdays.map(day => `<span>${day}</span>`).join('')}</div>
                         <div class="trade-calendar-days">${dayCells.join('')}</div>
                         <p class="trade-calendar-hint">${calendarHint}</p>
