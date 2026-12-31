@@ -2895,9 +2895,13 @@ function initHeaderControls(onRangeChange) {
         const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
         const daysInMonth = new Date(year, month + 1, 0).getDate();
         const tradeCounts = new Map();
+        const dailyPnl = new Map();
         calendarTrades().forEach((trade) => {
             const key = tradeDateKey(trade);
-            if (key) tradeCounts.set(key, (tradeCounts.get(key) || 0) + 1);
+            if (key) {
+                tradeCounts.set(key, (tradeCounts.get(key) || 0) + 1);
+                dailyPnl.set(key, (dailyPnl.get(key) || 0) + (Number(trade.pnl) || 0));
+            }
         });
         const dayCells = Array.from({ length: firstWeekday }, () => '<span class="trade-calendar-empty"></span>');
         for (let day = 1; day <= daysInMonth; day++) {
@@ -2906,9 +2910,17 @@ function initHeaderControls(onRangeChange) {
             const dayDate = new Date(year, month, day);
             const freePlanLocked = !PRO_STATE.isPro && dayDate < new Date(Date.now() - 90 * 86400000);
             const isFuture = dayDate > new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
-            const dayLocked = !PRO_STATE.isPro || freePlanLocked;
+            const dayLocked = freePlanLocked;
             const countLabel = count ? formatTradeCount(count, getUserPrefs().language) : '';
-            dayCells.push(`<button type="button" class="trade-calendar-day${selectedDay() === key ? ' is-selected' : ''}${count ? ' has-trades' : ''}${dayLocked ? ' is-unavailable' : ''}" ${dayLocked ? '' : `data-day="${key}"`} ${dayLocked || isFuture ? 'disabled' : ''} aria-label="${key}${count ? `, ${countLabel}` : ''}" title="${count ? countLabel : dayLocked ? (russian ? 'Доступно с Pro' : 'Available with Pro') : ''}"><span>${day}</span>${count ? '<i></i>' : ''}</button>`);
+            const pnl = dailyPnl.get(key) || 0;
+            const currency = getUserPrefs().currency;
+            const config = CURRENCY_RATES[currency] || CURRENCY_RATES.USD;
+            const converted = pnl * config.rate;
+            const magnitude = Math.abs(converted);
+            const unit = config.code === 'USDT' ? ' USDT' : config.symbol;
+            const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(magnitude >= 1000 ? magnitude / 1000 : magnitude);
+            const amount = `${pnl > 0 ? '+' : pnl < 0 ? '−' : ''}${config.code === 'USDT' ? number + unit : unit + number}${magnitude >= 1000 ? 'k' : ''}`;
+            dayCells.push(`<button type="button" class="trade-calendar-day${selectedDay() === key ? ' is-selected' : ''}${count ? ' has-trades' : ''}${pnl > 0 ? ' is-profit' : pnl < 0 ? ' is-loss' : ''}${dayLocked ? ' is-unavailable' : ''}" ${dayLocked ? '' : `data-day="${key}"`} ${dayLocked || isFuture ? 'disabled' : ''} aria-label="${key}${count ? `, ${countLabel}, ${amount}` : ''}" title="${count ? countLabel : dayLocked ? (russian ? 'Доступно с Pro' : 'Available with Pro') : ''}"><span>${day}</span>${count ? `<strong>${amount}</strong>` : ''}</button>`);
         }
         const selectedDateKey = selectedDay();
         const selectedCount = selectedDateKey ? tradeCounts.get(selectedDateKey) || 0 : null;
@@ -2925,14 +2937,13 @@ function initHeaderControls(onRangeChange) {
         calPopover.innerHTML = `
             <div class="trade-calendar-range-list">${presets}${allTime}</div>
             <div class="trade-calendar">
-                <div class="trade-calendar-preview${PRO_STATE.isPro ? '' : ' is-locked'}">
+                <div class="trade-calendar-preview">
                     <div class="trade-calendar-content">
                         <div class="trade-calendar-header"><button type="button" data-month-step="-1" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 18-6-6 6-6"/></svg></button><strong>${monthName} <span>${year}</span></strong><button type="button" data-month-step="1" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 18 6-6-6-6"/></svg></button></div>
                         <div class="trade-calendar-weekdays">${weekdays.map(day => `<span>${day}</span>`).join('')}</div>
                         <div class="trade-calendar-days">${dayCells.join('')}</div>
                         <p class="trade-calendar-hint">${calendarHint}</p>
                     </div>
-                    ${PRO_STATE.isPro ? '' : '<div class="trade-calendar-lock-layer"><button type="button" class="trade-calendar-lock" data-pro-calendar aria-label="Unlock Pro calendar"><span class="lock-icon-badge"><i class="fi fi-rr-lock" aria-hidden="true"></i></span><strong>Pro calendar</strong><span>Click for details</span></button></div>'}
                 </div>
             </div>`;
     };
