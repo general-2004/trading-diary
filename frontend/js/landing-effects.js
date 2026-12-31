@@ -2,7 +2,7 @@
     if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const groups = document.querySelectorAll(
-        '.trust-row, .section-heading, .feature-grid, .sync-section, .plan-grid, .landing-faq-grid, .final-cta'
+        '.trust-row, .feature-grid, .sync-section, .plan-grid, .landing-faq-grid, .final-cta'
     );
     const observer = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
@@ -28,6 +28,55 @@
             }, { once: true });
         });
     });
+
+    const textBlocks = Array.from(document.querySelectorAll(
+        '.section-heading h2, .section-heading p, .sync-copy h2, .sync-copy p, .final-cta h2'
+    ));
+    const animated = textBlocks.map((block) => {
+        const words = [];
+        const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+        nodes.forEach((node) => {
+            const fragment = document.createDocumentFragment();
+            node.textContent.split(/(\s+)/).forEach((part) => {
+                if (!part) return;
+                if (/^\s+$/.test(part)) {
+                    fragment.appendChild(document.createTextNode(part));
+                } else {
+                    const word = document.createElement('span');
+                    word.className = 'scroll-word';
+                    word.textContent = part;
+                    words.push(word);
+                    fragment.appendChild(word);
+                }
+            });
+            node.replaceWith(fragment);
+        });
+        return { block, words };
+    });
+    let pending = false;
+    function updateText() {
+        pending = false;
+        const height = window.innerHeight;
+        animated.forEach(({ block, words }) => {
+            const top = block.getBoundingClientRect().top;
+            const progress = Math.max(0, Math.min(1, (height * .94 - top) / (height * .42)));
+            words.forEach((word, index) => {
+                const delay = words.length > 1 ? index / (words.length - 1) * .32 : 0;
+                const amount = Math.max(0, Math.min(1, (progress - delay) / .68));
+                word.style.setProperty('--word-progress', amount.toFixed(3));
+            });
+        });
+    }
+    function scheduleText() {
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(updateText);
+    }
+    updateText();
+    window.addEventListener('scroll', scheduleText, { passive: true });
+    window.addEventListener('resize', scheduleText);
 })();
 
 (() => {

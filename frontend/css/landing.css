@@ -50,6 +50,11 @@ body { margin:0; background:var(--bg); color:var(--text); font-family:var(--font
     .landing-pointer-light { display:none; }
 }
 @media (prefers-reduced-motion:no-preference) {
+    .scroll-word {
+        display:inline-block;
+        opacity:calc(.12 + .88 * var(--word-progress,1));
+        transform:translateY(calc((1 - var(--word-progress,1)) * 14px));
+    }
     .scroll-reveal {
         opacity:0;
         translate:0 22px;
