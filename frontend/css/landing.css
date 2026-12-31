@@ -119,6 +119,28 @@ h1,h2,h3,p { margin-top:0; }
 .chart-area { fill:url(#chart-fill); }
 .chart-line { fill:none; stroke:var(--green); stroke-width:3; stroke-linecap:round; filter:drop-shadow(0 0 5px rgba(92,225,166,.25)); }
 .preview-chart circle { fill:var(--green); stroke:#16372c; stroke-width:4; }
+.chart-wrap { position:relative; }
+.preview-crosshair { opacity:0; pointer-events:none; }
+.preview-crosshair line { stroke:rgba(164,195,184,.7); stroke-width:1; stroke-dasharray:4 5; }
+.chart-wrap.is-inspecting .preview-crosshair { opacity:1; }
+.preview-tooltip {
+    position:absolute; z-index:3; display:grid; gap:4px; min-width:86px; padding:8px 10px;
+    border:1px solid #30483f; border-radius:8px; background:#101b18; box-shadow:0 8px 24px #0006;
+    pointer-events:none; opacity:0; transition:opacity .15s ease; font-size:10px; color:#a3b5ad;
+}
+.preview-tooltip strong { color:var(--green); font-size:12px; }
+.chart-wrap.is-inspecting .preview-tooltip { opacity:1; }
+@media (prefers-reduced-motion:no-preference) {
+    .dashboard-preview { transition:transform .25s ease-out,box-shadow .3s ease; }
+    .hero-visual.is-tilting .dashboard-preview {
+        transform:perspective(1200px) rotateY(var(--tilt-y,0deg)) rotateX(var(--tilt-x,0deg));
+        box-shadow:0 34px 90px #0006,0 0 42px rgba(92,225,166,.08);
+    }
+    .hero-visual .float-card { transition:translate .3s ease-out; }
+    .hero-visual.is-tilting .float-card { translate:var(--float-x,0px) var(--float-y,0px); }
+    .preview-chart.is-drawing .chart-line { stroke-dasharray:1; animation:preview-draw 1.6s ease-out both; }
+    @keyframes preview-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+}
 .preview-x-labels { display:flex; justify-content:space-between; margin:4px 2px 0 41px; color:#73818a; font-size:8px; }
 .preview-bottom { display:flex; justify-content:space-between; gap:10px; margin-top:17px; padding-top:12px; border-top:1px solid rgba(255,255,255,.06); color:#819098; font-size:9px; }
 .preview-bottom span:first-child { display:flex; align-items:center; gap:6px; }

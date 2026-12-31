@@ -1,4 +1,60 @@
 (() => {
+    const wrap = document.querySelector('.chart-wrap');
+    const svg = wrap?.querySelector('.preview-chart');
+    const line = svg?.querySelector('.chart-line');
+    if (!wrap || !svg || !line) return;
+    const crosshair = svg.querySelector('.preview-crosshair');
+    const guide = crosshair.querySelector('line');
+    const dot = crosshair.querySelector('circle');
+    const tooltip = wrap.querySelector('.preview-tooltip');
+    const length = line.getTotalLength();
+    line.setAttribute('pathLength', '1');
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) svg.classList.add('is-drawing');
+
+    wrap.addEventListener('pointermove', (event) => {
+        if (event.pointerType === 'touch') return;
+        const rect = svg.getBoundingClientRect();
+        const x = Math.max(0, Math.min(640, (event.clientX - rect.left) / rect.width * 640));
+        let low = 0, high = length;
+        for (let i = 0; i < 18; i++) {
+            const mid = (low + high) / 2;
+            if (line.getPointAtLength(mid).x < x) low = mid;
+            else high = mid;
+        }
+        const point = line.getPointAtLength((low + high) / 2);
+        guide.setAttribute('x1', point.x);
+        guide.setAttribute('x2', point.x);
+        dot.setAttribute('cx', point.x);
+        dot.setAttribute('cy', point.y);
+        const day = Math.max(1, Math.round(point.x / 640 * 29) + 1);
+        const value = Math.max(0, (206 - point.y) / 188 * 2486.4);
+        tooltip.querySelector('span').textContent = 'Dec ' + day;
+        tooltip.querySelector('strong').textContent = '+$' + value.toLocaleString('en-US', { maximumFractionDigits: 0 });
+        const px = svg.offsetLeft + point.x / 640 * svg.clientWidth;
+        const py = svg.offsetTop + point.y / 230 * svg.clientHeight;
+        const left = Math.max(0, Math.min(wrap.clientWidth - tooltip.offsetWidth, px + 12));
+        tooltip.style.left = left + 'px';
+        tooltip.style.top = Math.max(0, py - tooltip.offsetHeight - 10) + 'px';
+        wrap.classList.add('is-inspecting');
+    });
+    wrap.addEventListener('pointerleave', () => wrap.classList.remove('is-inspecting'));
+
+    const visual = wrap.closest('.hero-visual');
+    if (!visual || !window.matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)').matches) return;
+    visual.addEventListener('pointermove', (event) => {
+        const rect = visual.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width - .5;
+        const y = (event.clientY - rect.top) / rect.height - .5;
+        visual.style.setProperty('--tilt-y', (-5 + x * 7) + 'deg');
+        visual.style.setProperty('--tilt-x', (1 - y * 6) + 'deg');
+        visual.style.setProperty('--float-x', (x * 12) + 'px');
+        visual.style.setProperty('--float-y', (y * 12) + 'px');
+        visual.classList.add('is-tilting');
+    });
+    visual.addEventListener('pointerleave', () => visual.classList.remove('is-tilting'));
+})();
+
+(() => {
     if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const groups = document.querySelectorAll(

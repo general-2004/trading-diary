@@ -7,8 +7,8 @@
     <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
     <meta name="description" content="TradeLog is a focused trading journal for importing trades, syncing positions, and understanding performance.">
     <title>About TradeLog — Trading Journal</title>
-    <link rel="stylesheet" href="css/landing.css?v=landing-scroll-6">
-    <script src="js/landing-effects.js?v=3" defer></script>
+    <link rel="stylesheet" href="css/landing.css?v=landing-chart-7">
+    <script src="js/landing-effects.js?v=4" defer></script>
 </head>
 <body class="landing-page">
     <div class="landing-pointer-light" aria-hidden="true"></div>
@@ -52,7 +52,12 @@
                             <path class="chart-area" d="M0 190 C32 181 35 169 66 174 S102 162 122 163 S158 135 183 146 S217 120 244 129 S280 106 302 116 S340 95 361 103 S395 78 418 91 S451 70 477 76 S515 58 535 65 S574 34 596 45 S620 24 640 18 L640 220 L0 220Z"/>
                             <path class="chart-line" d="M0 190 C32 181 35 169 66 174 S102 162 122 163 S158 135 183 146 S217 120 244 129 S280 106 302 116 S340 95 361 103 S395 78 418 91 S451 70 477 76 S515 58 535 65 S574 34 596 45 S620 24 640 18"/>
                             <circle cx="640" cy="18" r="5"/>
+                            <g class="preview-crosshair" aria-hidden="true">
+                                <line x1="0" y1="0" x2="0" y2="220"/>
+                                <circle cx="0" cy="0" r="6"/>
+                            </g>
                         </svg>
+                        <div class="preview-tooltip" aria-hidden="true"><span></span><strong></strong></div>
                     </div>
                     <div class="preview-x-labels"><span>Dec 1</span><span>Dec 8</span><span>Dec 15</span><span>Dec 22</span><span>Today</span></div>
                     <div class="preview-bottom"><span><i></i> Exchange sync connected</span><span>Demo preview</span></div>
