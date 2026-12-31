@@ -19,6 +19,25 @@ body { margin:0; background:var(--bg); color:var(--text); font-family:var(--font
     transition:opacity .35s ease;
 }
 .landing-pointer-light.is-visible { opacity:.65; }
+.landing-page :is(.feature-card,.plan-card,.landing-faq-grid details,.sync-section,.final-cta) {
+    position:relative;
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+    .landing-page :is(.feature-card,.plan-card,.landing-faq-grid details,.sync-section,.final-cta)::before {
+        content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+        background:radial-gradient(ellipse at var(--card-light-x,50%) var(--card-light-y,50%),rgba(92,225,166,.14),transparent 65%);
+        opacity:0; transition:opacity .3s ease;
+    }
+    .landing-page :is(.feature-card,.plan-card,.landing-faq-grid details,.sync-section,.final-cta) {
+        transition:transform .22s ease-out,border-color .22s ease,box-shadow .25s ease;
+    }
+    .landing-page :is(.feature-card,.plan-card,.landing-faq-grid details,.sync-section,.final-cta).is-card-hover {
+        transform:perspective(900px) translateY(-3px) rotateX(var(--card-tilt-x,0deg)) rotateY(var(--card-tilt-y,0deg));
+        border-color:rgba(92,225,166,.5);
+        box-shadow:0 15px 36px #0004,0 0 25px rgba(92,225,166,.1);
+    }
+    .landing-page :is(.feature-card,.plan-card,.landing-faq-grid details,.sync-section,.final-cta).is-card-hover::before { opacity:1; }
+}
 .landing-page::after {
     opacity:.42;
     filter:brightness(1.25);

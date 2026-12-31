@@ -1,4 +1,21 @@
 (() => {
+    if (!window.matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)').matches) return;
+    document.querySelectorAll('.feature-card, .plan-card, .landing-faq-grid details, .sync-section, .final-cta').forEach((card) => {
+        card.addEventListener('pointermove', (event) => {
+            const rect = card.getBoundingClientRect();
+            const x = (event.clientX - rect.left) / rect.width;
+            const y = (event.clientY - rect.top) / rect.height;
+            card.style.setProperty('--card-light-x', (x * 100) + '%');
+            card.style.setProperty('--card-light-y', (y * 100) + '%');
+            card.style.setProperty('--card-tilt-x', ((.5 - y) * 5) + 'deg');
+            card.style.setProperty('--card-tilt-y', ((x - .5) * 5) + 'deg');
+            card.classList.add('is-card-hover');
+        });
+        card.addEventListener('pointerleave', () => card.classList.remove('is-card-hover'));
+    });
+})();
+
+(() => {
     const wrap = document.querySelector('.chart-wrap');
     const svg = wrap?.querySelector('.preview-chart');
     const line = svg?.querySelector('.chart-line');
