@@ -1,8 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
-  <g transform="translate(39 39) scale(.34)">
-    <rect x="9" y="9" width="46" height="46" rx="14" transform="rotate(45 32 32)" fill="none" stroke="#35c990" stroke-width="2.5"/>
-    <g fill="none" stroke="#5ce1a6" stroke-width="7" stroke-linecap="round">
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">
+  <defs><g id="mark">
+    <rect x="9" y="9" width="46" height="46" rx="14" transform="rotate(45 32 32)" fill="none" stroke="#89949e" stroke-width="2.5"/>
+    <g fill="none" stroke="#a1abb4" stroke-width="7" stroke-linecap="round">
       <path d="m17 39 9-14"/><path d="m28 42 12-20"/><path d="m41 39 7-11"/>
     </g>
-  </g>
+  </g></defs>
+  <use href="#mark" transform="translate(39 39) scale(.34) rotate(-14 32 32)"/>
+  <use href="#mark" transform="translate(139 39) scale(.34) rotate(12 32 32)"/>
 </svg>
