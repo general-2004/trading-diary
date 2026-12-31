@@ -11,6 +11,44 @@ body { margin:0; background:var(--bg); color:var(--text); font-family:var(--font
 .landing-page::after { opacity:.28; mask-image:radial-gradient(ellipse at center,#000 0%,transparent 70%); mask-size:65% 100%; mask-repeat:no-repeat; animation:brand-shimmer 10s ease-in-out infinite alternate; }
 @keyframes brand-shimmer { from { mask-position:-60% center; } to { mask-position:160% center; } }
 @media (prefers-reduced-motion:reduce) { .landing-page::before, .landing-page::after { animation:none; } }
+.landing-pointer-light {
+    position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:0;
+    background:radial-gradient(ellipse at var(--pointer-x,50%) var(--pointer-y,30%),rgba(92,225,166,.12),transparent 320px),
+        url('../img/brand-pattern.svg?v=3') repeat;
+    mask-image:radial-gradient(circle 280px at var(--pointer-x,50%) var(--pointer-y,30%),#000,transparent);
+    transition:opacity .35s ease;
+}
+.landing-pointer-light.is-visible { opacity:.65; }
+.landing-page::after {
+    opacity:.42;
+    filter:brightness(1.25);
+    mask-size:55% 100%;
+    animation:brand-shimmer 9s ease-in-out infinite alternate;
+}
+.landing-page .feature-card, .landing-page .plan-card, .landing-page .landing-faq-grid details {
+    transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,background-color .22s ease;
+}
+@media (hover:hover) and (pointer:fine) {
+    .landing-page .feature-card:hover, .landing-page .plan-card:hover, .landing-page .landing-faq-grid details:hover {
+        transform:translateY(-3px);
+        border-color:rgba(92,225,166,.48);
+        box-shadow:0 10px 34px rgba(0,0,0,.22),0 0 24px rgba(92,225,166,.09),inset 0 1px 0 rgba(92,225,166,.1);
+    }
+    .landing-page .feature-icon, .landing-page .float-card {
+        transition:box-shadow .22s ease,border-color .22s ease;
+    }
+    .landing-page .feature-card:hover .feature-icon, .landing-page .float-card:hover {
+        border-color:rgba(92,225,166,.55);
+        box-shadow:0 0 20px rgba(92,225,166,.16);
+    }
+    .landing-page .button-primary:hover {
+        box-shadow:0 0 24px rgba(92,225,166,.32);
+    }
+}
+@media (prefers-reduced-motion:reduce) {
+    .landing-page::after { animation:none; }
+    .landing-pointer-light { display:none; }
+}
 a { color:inherit; }
 .landing-nav, main, .landing-footer { width:min(1160px,calc(100% - 48px)); margin-inline:auto; }
 .landing-nav { height:82px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,.07); }
